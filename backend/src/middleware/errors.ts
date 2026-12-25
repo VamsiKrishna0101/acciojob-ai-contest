@@ -6,6 +6,7 @@ export class AppError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    readonly details?: unknown,
   ) {
     super(message);
   }
@@ -19,7 +20,8 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
   if (res.headersSent) return next(error);
 
   if (error instanceof AppError) {
-    res.status(error.status).json({ error: { code: error.code, message: error.message } });
+    const { status, code, message, details } = error;
+    res.status(status).json({ error: { code, message, details } });
     return;
   }
   // express.json() errors, such as malformed JSON or a body that is too large.

@@ -9,6 +9,8 @@ try {
 const envSchema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   PORT: z.coerce.number().int().positive().default(4000),
+  /** How long the simulator keeps an order in each status. */
+  ORDER_STEP_SECONDS: z.coerce.number().positive().default(30),
 });
 
 const parsed = envSchema.safeParse(process.env);
