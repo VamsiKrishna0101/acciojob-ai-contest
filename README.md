@@ -2,8 +2,9 @@
 
 Food ordering for AI assistants: a commerce backend, an MCP server, and the Genie web agent.
 
-**Status:** in progress. Done so far: the commerce API (auth, profile, search, menus, cart, orders, order simulator).
-Not yet: MCP server, Genie agent, evals, web app.
+**Status:** in progress. Done so far: the commerce API (auth, profile, search, menus, cart, orders, order simulator)
+and the MCP server.
+Not yet: Genie agent, evals, web app.
 Files containing only a `TODO (step N)` comment are not built yet.
 
 ## Run the backend
@@ -31,6 +32,42 @@ curl -X POST http://localhost:4000/api/eval/token -H 'Content-Type: application/
 ```
 
 This creates a new user with that profile. Send the token as `Authorization: Bearer <token>`.
+
+## MCP server
+
+Streamable HTTP at `/mcp`, with a bearer token per user (see above). It serves both the 2026-07-28
+protocol and older clients.
+
+Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`,
+`track_order`, `cancel_order`.
+
+**MCP Inspector**
+
+```bash
+npx @modelcontextprotocol/inspector --cli http://localhost:4000/mcp --transport http \
+  --header "Authorization: Bearer <token>" --method tools/list
+```
+
+**Cursor** (`.cursor/mcp.json`)
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "url": "http://localhost:4000/mcp",
+      "headers": { "Authorization": "Bearer <token>" }
+    }
+  }
+}
+```
+
+**How ordering is protected.** `place_order` needs the `confirmation_id` from `preview_order`. The ID
+belongs to one user, works once, expires after 10 minutes, and stops working if the cart, a price or
+the address changes. Above ₹2,000 the first attempt is refused with a new ID, so it takes two
+confirmations.
+
+**Limit.** With a third-party assistant, the server can enforce these steps but cannot prove that a
+person, rather than the model, said yes.
 
 ## API
 

@@ -2,6 +2,7 @@ import express from "express";
 import { authRoutes } from "./auth/auth.routes.js";
 import { cartRoutes } from "./cart/cart.routes.js";
 import { catalogRoutes } from "./catalog/catalog.routes.js";
+import { mcpRoutes } from "./mcp/mcp.routes.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
 import { ordersRoutes } from "./orders/orders.routes.js";
 import { profileRoutes } from "./profile/profile.routes.js";
@@ -22,6 +23,7 @@ export function createApp() {
   app.use("/api/restaurants", catalogRoutes);
   app.use("/api/cart", cartRoutes);
   app.use("/api/orders", ordersRoutes);
+  app.use("/mcp", mcpRoutes);
 
   app.use(notFound);
   app.use(errorHandler);
