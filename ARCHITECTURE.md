@@ -54,10 +54,11 @@ updates and voice in `lib`.
 A prompt can ask a model to wait for a yes. It can't make it wait: a model can misread a message, get confused, or
 obey text hidden in a restaurant description. So the order depends on something the model can't produce.
 
-1. `preview_order` saves a confirmation with a random id. It is tied to **one user** and to a **hash of the cart,
-   prices, address and limits**.
+1. `preview_order` saves a confirmation with a random id. It is tied to **one user** and to a **hash of the
+   dishes, quantities, prices and address**.
 2. `place_order` needs that id. It works **once**, for **10 minutes**, and only while the hash still matches. If a
-   friend adds a dish or a price changes, the old yes no longer counts.
+   friend adds a dish or a price changes, the old yes no longer counts. Diet, allergens, limits and opening hours are
+   checked again at that moment too.
 3. Above ₹2,000, the first `place_order` is refused and returns a **new** id, so it takes a second yes.
 4. The same check runs for the web app, for Genie and for every other MCP client.
 
