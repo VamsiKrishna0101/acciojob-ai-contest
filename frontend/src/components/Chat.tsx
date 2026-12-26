@@ -9,6 +9,7 @@ import { api, errorText, rupees } from "@/lib/api";
 import { takeForGenie } from "@/lib/handoff";
 import {
   allergenWords,
+  askForPreview,
   dietWord,
   pendingPreview,
   textOf,
@@ -262,7 +263,7 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
               {previewIsStale && cart.items.length > 0 && (
                 <div className="rounded-lg bg-haldi-soft p-3">
                   <p>Your cart changed after this preview, so it needs another look.</p>
-                  <button className="btn btn-main mt-2" onClick={() => send("Show me the order preview")}>
+                  <button className="btn btn-main mt-2" onClick={() => send(askForPreview(cart))}>
                     Review again
                   </button>
                 </div>

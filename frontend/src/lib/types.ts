@@ -60,6 +60,9 @@ export interface Cart {
   needsSecondConfirmation: boolean;
 }
 
+/** Names the restaurant, or Genie may think of the order it placed just before. */
+export const askForPreview = (cart: Cart) => `New order from ${cart.restaurant?.name}: show me the order preview`;
+
 export type OrderStatus = "PLACED" | "ACCEPTED" | "PREPARING" | "OUT_FOR_DELIVERY" | "DELIVERED" | "CANCELLED";
 
 export interface Order {

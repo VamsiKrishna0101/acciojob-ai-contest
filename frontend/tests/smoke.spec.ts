@@ -118,6 +118,7 @@ test("find a dish without the chat, then order it with Genie @phone", async ({ p
   // Ordering goes through the chat: a preview, and then a yes.
   if (isMobile) await page.getByRole("button", { name: /1 dish on your ticket/ }).click();
   await page.getByRole("button", { name: "Review and order" }).last().click();
+  await expect(page.getByText(/^New order from .+: show me the order preview$/)).toBeVisible();
   await preview(page)
     .getByRole("button", { name: /Place order/ })
     .click();

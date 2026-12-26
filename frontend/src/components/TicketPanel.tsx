@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, type ReactNode, type RefObject } from "react";
 import { rupees } from "@/lib/api";
 import { leaveForGenie } from "@/lib/handoff";
-import type { Order } from "@/lib/types";
+import { askForPreview, type Order } from "@/lib/types";
 import type { TicketState } from "@/lib/useTicket";
 import { CartTicket, OrderTicket, PastOrders } from "./Ticket";
 
@@ -32,7 +32,7 @@ export function TicketPanel({ ticket: { cart, setCart, orders, ready }, busy = f
   const tickets = ready && (
     <div className="space-y-5">
       {(cart.items.length > 0 || !shownOrder) && (
-        <CartTicket cart={cart} onCart={setCart} busy={busy} onReview={() => say("Show me the order preview")} />
+        <CartTicket cart={cart} onCart={setCart} busy={busy} onReview={() => say(askForPreview(cart))} />
       )}
       {shownOrder && <OrderTicket key={shownOrder.id} order={shownOrder} />}
       <PastOrders
