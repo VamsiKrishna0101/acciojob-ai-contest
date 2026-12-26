@@ -57,3 +57,31 @@ jobs:
         working-directory: frontend
       - run: npx playwright install --with-deps chromium && npm test
         working-directory: frontend
+
+  # The one command from the README, on the computers that people have.
+  start:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: |
+          node start.mjs > start.log 2>&1 &
+          for i in $(seq 240); do
+            grep -q "Genie is ready" start.log && break
+            kill -0 $! 2>/dev/null || break
+            sleep 1
+          done
+          cat start.log
+          curl -sf http://localhost:3000/login > /dev/null
+          curl -sf -X POST http://localhost:4000/api/eval/token -H "Content-Type: application/json" \
+            -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}' | grep -q '"token"'

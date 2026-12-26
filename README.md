@@ -63,8 +63,21 @@ How to read run 3:
 
 ## Run it
 
-You need Node 22+, a Postgres database, and a key for an LLM. The default is Gemini, which has a
-[free tier](https://aistudio.google.com/apikey). Any OpenAI-compatible API works.
+With [Node 22+](https://nodejs.org) installed, this is all:
+
+```bash
+git clone https://github.com/VamsiKrishna0101/acciojob-ai-contest.git
+cd acciojob-ai-contest
+node start.mjs
+```
+
+It asks once for a Gemini key ([free](https://aistudio.google.com/apikey)), starts its own database, and opens
+http://localhost:3000. On the login page, **Try it without an account** gives you a ready test user. Press Ctrl+C to
+stop. Your orders are still there the next time.
+
+### Run it by hand, for development
+
+You need Node 22+, a Postgres database, and a key for an LLM. The default is Gemini. Any OpenAI-compatible API works.
 
 ```bash
 # Backend: http://localhost:4000
@@ -81,8 +94,6 @@ npm install
 cp .env.example .env
 npm run dev
 ```
-
-On the login page, **Try it without an account** gives you a ready test user.
 
 ## Get a test token
 
