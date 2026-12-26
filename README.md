@@ -6,7 +6,7 @@ orders it after your yes.
 The project has three parts: a food ordering **backend**, an **MCP server** that any AI assistant can use, and
 **Genie**, a web agent built on that same MCP server.
 
-![Chat on the left, matching dishes on the right, and the cart below them](docs/food.png)
+![Chat on the left, matching dishes on the right, and the cart below them](docs/order.png)
 
 [How it works and why: ARCHITECTURE.md](ARCHITECTURE.md)
 
