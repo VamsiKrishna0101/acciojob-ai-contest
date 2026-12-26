@@ -2,7 +2,7 @@
 
 import { Minus, Plus, UsersRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { api, errorText, rupees } from "@/lib/api";
+import { ApiError, api, errorText, rupees } from "@/lib/api";
 import type { Cart, CartLine, Order } from "@/lib/types";
 
 /** The live cart, as a kitchen order ticket hanging from the rail. */
@@ -18,6 +18,8 @@ export function CartTicket({
   busy: boolean;
 }) {
   const [error, setError] = useState("");
+  /** The change that the user's own spending limit stopped. */
+  const [overLimit, setOverLimit] = useState<{ line: CartLine; quantity: number } | null>(null);
   const [shared, setShared] = useState("");
   const [saving, setSaving] = useState(false);
   const paper = useRef<HTMLDivElement>(null);
@@ -31,15 +33,19 @@ export function CartTicket({
     void element.offsetWidth; // Restarts the animation.
     element.classList.add("animate-ticket-nudge");
     setError("");
+    setOverLimit(null);
   }, [contents]);
 
-  async function setQuantity(line: CartLine, quantity: number) {
+  async function setQuantity(line: CartLine, quantity: number, dropLimit = false) {
     setSaving(true);
     setError("");
+    setOverLimit(null);
     try {
-      onCart(await api<Cart>(`/cart/items/${line.dishId}`, { method: "PUT", body: { quantity } }));
+      const body = dropLimit ? { quantity, maxTotal: null } : { quantity };
+      onCart(await api<Cart>(`/cart/items/${line.dishId}`, { method: "PUT", body }));
     } catch (cause) {
       setError(errorText(cause));
+      if (cause instanceof ApiError && cause.code === "OVER_MAX_TOTAL") setOverLimit({ line, quantity });
     } finally {
       setSaving(false);
     }
@@ -117,6 +123,15 @@ export function CartTicket({
           {text}
         </p>
       ))}
+      {overLimit && cart.maxTotal && (
+        <button
+          className="btn btn-plain mt-2 w-full"
+          disabled={saving}
+          onClick={() => setQuantity(overLimit.line, overLimit.quantity, true)}
+        >
+          Drop the {rupees(cart.maxTotal)} limit
+        </button>
+      )}
 
       <button className="btn btn-main mt-4 w-full" disabled={busy || saving} onClick={onReview}>
         Review and order

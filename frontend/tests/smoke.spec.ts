@@ -65,6 +65,17 @@ test("a stale preview can't be confirmed after the cart changes", async ({ page 
   await expect(preview(page)).toContainText("2 ×");
 });
 
+test("the ticket keeps a spending limit until the user drops it", async ({ page }) => {
+  await enterAsTestUser(page);
+  await ask(page, "something spicy under 400 please");
+  await expect(preview(page)).toBeVisible();
+  await ticket(page).getByRole("button", { name: /^One more/ }).click();
+  await expect(ticket(page).getByRole("alert")).toContainText("over the ₹400 limit");
+  await ticket(page).getByRole("button", { name: "Drop the ₹400 limit" }).click();
+  await expect(ticket(page).getByRole("button", { name: /^One less/ })).toBeVisible();
+  await expect(ticket(page)).not.toContainText("limit");
+});
+
 test("friends add dishes through a shared link and the host sees it live", async ({ page, browser }) => {
   await enterAsTestUser(page);
   await ask(page, "something spicy please");

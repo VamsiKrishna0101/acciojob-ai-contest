@@ -103,7 +103,7 @@ working after 10 minutes or when anything in the order changes.
 | Command | What it checks |
 |---|---|
 | `npm test` in `backend` | 101 tests: guardrails, API, MCP with two client versions, and the agent with a scripted LLM that obeys attackers. Set `TEST_DATABASE_URL` to a separate, throwaway Postgres, or the integration tests are skipped |
-| `npm test` in `frontend` | 8 browser tests on laptop and phone: a full order, two confirmations, group order, login. Needs `npm run build` and a migrated, seeded `TEST_DATABASE_URL` |
+| `npm test` in `frontend` | 9 browser tests on laptop and phone: a full order, two confirmations, spending limit, group order, login. Needs `npm run build` and a migrated, seeded `TEST_DATABASE_URL` |
 | `npm run evals` in `backend` | The 40 sample intents with the real LLM. Needs the backend running. Takes about 30 minutes, to stay within Gemini's free 15 requests a minute; with a paid key, set `EVAL_REQUESTS_PER_MINUTE=300`. Add `-- --only 1,5` for a few |
 
 The first two also run in GitHub Actions on every push.

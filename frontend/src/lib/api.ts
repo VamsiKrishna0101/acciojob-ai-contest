@@ -1,3 +1,12 @@
+export class ApiError extends Error {
+  constructor(
+    readonly code: string | undefined,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 /** Calls the backend through /api. Throws an Error with a message fit for the user. */
 export async function api<T>(path: string, options: { method?: string; body?: object } = {}): Promise<T> {
   const response = await fetch(`/api${path}`, {
@@ -10,7 +19,7 @@ export async function api<T>(path: string, options: { method?: string; body?: ob
   if (!response.ok) {
     // The session ended. On the login page itself, 401 means a wrong password.
     if (response.status === 401 && !path.startsWith("/auth")) window.location.assign("/login");
-    throw new Error(data?.error?.message ?? "Something went wrong. Try again.");
+    throw new ApiError(data?.error?.code, data?.error?.message ?? "Something went wrong. Try again.");
   }
   return data as T;
 }

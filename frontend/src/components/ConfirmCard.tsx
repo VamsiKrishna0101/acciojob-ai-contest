@@ -16,7 +16,7 @@ export function ConfirmCard({
 }) {
   return (
     <section aria-label="Order preview" className="mt-3 max-w-md rounded-lg border-2 border-leaf bg-white p-4">
-      <h3 className="text-2xl">{preview.isSecond ? "One more check" : preview.restaurant.name}</h3>
+      <h2 className="text-2xl">{preview.isSecond ? "One more check" : preview.restaurant.name}</h2>
       {preview.isSecond && (
         <p className="mt-1 text-[0.95rem]">
           This order is above ₹2,000. Nothing has been ordered yet, so please confirm it again.
