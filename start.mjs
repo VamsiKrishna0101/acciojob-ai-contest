@@ -4,7 +4,6 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
-import { createInterface } from "node:readline/promises";
 import { pathToFileURL } from "node:url";
 import { parseEnv } from "node:util";
 
@@ -63,21 +62,27 @@ function checkPort(port) {
   });
 }
 
-/** backend/.env holds the LLM key. Git ignores that file, so the key stays on this computer. */
-async function readSettings() {
-  if (!existsSync(ENV_FILE)) writeFileSync(ENV_FILE, readFileSync(join(BACKEND, ".env.example")));
-  const text = readFileSync(ENV_FILE, "utf8");
-  // Only the file can name another database. One from another project in your terminal is never touched.
-  const { DATABASE_URL, LLM_API_KEY } = parseEnv(text);
-  const settings = { DATABASE_URL, LLM_API_KEY: LLM_API_KEY || process.env.LLM_API_KEY };
-  if (settings.LLM_API_KEY || !process.stdin.isTTY) return settings;
+/** Editors and terminals on Windows also save text as UTF-16, or with an invisible mark in front. */
+function readText(file) {
+  const bytes = readFileSync(file);
+  return new TextDecoder(bytes[0] === 0xff && bytes[1] === 0xfe ? "utf-16le" : "utf-8").decode(bytes);
+}
 
-  console.log("Genie needs a Gemini key. Make a free one at https://aistudio.google.com/apikey");
-  const terminal = createInterface({ input: process.stdin, output: process.stdout });
-  const key = (await terminal.question("Paste it here (or press Enter to look around without the chat): ")).trim();
-  terminal.close();
-  if (key) writeFileSync(ENV_FILE, `${text.replace(/^LLM_API_KEY=.*\n?/m, "").trimEnd()}\nLLM_API_KEY=${key}\n`);
-  return { ...settings, LLM_API_KEY: key };
+/** Settings come from .env, next to this file or in backend. Git ignores both, so a key stays on this computer. */
+function readSettings() {
+  if (!existsSync(ENV_FILE)) writeFileSync(ENV_FILE, readFileSync(join(BACKEND, ".env.example")));
+  // Notepad likes to save .env as .env.txt.
+  const files = [ROOT, BACKEND]
+    .flatMap((folder) => [join(folder, ".env"), join(folder, ".env.txt")])
+    .filter(existsSync);
+  const saved = files.map((file) => parseEnv(readText(file)));
+  const find = (name) => saved.map((values) => values[name]?.trim()).find(Boolean);
+  const { LLM_API_KEY, GEMINI_API_KEY } = process.env;
+  return {
+    // Only a file can name another database. One from another project in your terminal is never touched.
+    DATABASE_URL: find("DATABASE_URL"),
+    LLM_API_KEY: find("LLM_API_KEY") || find("GEMINI_API_KEY") || LLM_API_KEY || GEMINI_API_KEY || "",
+  };
 }
 
 /** Starts Postgres from npm and returns its address. */
@@ -140,7 +145,7 @@ try {
   if (Number(process.versions.node.split(".")[0]) < 22)
     throw new Error("Please install Node 22 or newer: https://nodejs.org");
   await Promise.all([checkPort(API_PORT), checkPort(WEB_PORT)]);
-  const settings = await readSettings();
+  const settings = readSettings();
   mkdirSync(LOCAL, { recursive: true });
   writeFileSync(join(LOCAL, "package.json"), '{ "private": true }');
 
@@ -160,7 +165,7 @@ try {
   const servers = [
     start(process.execPath, ["--import", "tsx", "src/server.ts"], {
       cwd: BACKEND,
-      env: { DATABASE_URL, PORT: String(API_PORT), LLM_API_KEY: settings.LLM_API_KEY ?? "" },
+      env: { DATABASE_URL, PORT: String(API_PORT), LLM_API_KEY: settings.LLM_API_KEY },
     }),
     start(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(WEB_PORT)], {
       cwd: FRONTEND,
@@ -173,6 +178,10 @@ try {
 
   console.log(`\nGenie is ready: http://localhost:${WEB_PORT}`);
   console.log(`MCP server:     http://localhost:${API_PORT}/mcp`);
+  if (!settings.LLM_API_KEY) {
+    console.log(`\nThe chat is off, because there is no Gemini key. Add this line to ${ENV_FILE} and start again:`);
+    console.log("GEMINI_API_KEY=your-key   (free at https://aistudio.google.com/apikey)\n");
+  }
   console.log("Press Ctrl+C to stop.\n");
   if (process.stdin.isTTY) openBrowser(`http://localhost:${WEB_PORT}`);
 } catch (error) {

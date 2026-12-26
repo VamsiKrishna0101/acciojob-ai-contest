@@ -72,9 +72,15 @@ cd acciojob-ai-contest
 node start.mjs
 ```
 
-It asks once for a Gemini key ([free](https://aistudio.google.com/apikey)), starts its own database, and opens
-http://localhost:3000. On the login page, **Try it without an account** gives you a ready test user. Press Ctrl+C to
-stop. Your orders are still there the next time.
+For the chat, first put your Gemini key ([free](https://aistudio.google.com/apikey)) in a file named `.env`, next to
+`start.mjs`. Git ignores it, so the key stays on your computer:
+
+```
+GEMINI_API_KEY=your-key
+```
+
+It starts its own database and opens http://localhost:3000. On the login page, **Try it without an account** gives you a
+ready test user. Press Ctrl+C to stop. Your orders are still there the next time.
 
 ### Run it by hand, for development
 
