@@ -12,7 +12,7 @@ async function ask(page: Page, text: string) {
   await page.keyboard.press("Enter");
 }
 
-const ticket = (page: Page) => page.getByRole("complementary", { name: "Your ticket" });
+const cart = (page: Page) => page.getByRole("complementary", { name: "Your cart" });
 const preview = (page: Page) => page.getByRole("region", { name: "Order preview" });
 
 test("order from the first message to the door @phone", async ({ page, isMobile }) => {
@@ -24,7 +24,7 @@ test("order from the first message to the door @phone", async ({ page, isMobile 
   await expect(trace).toContainText("Searched for spicy dishes");
   await expect(trace).toContainText("Cart now has 1 ×");
   await expect(preview(page)).toBeVisible();
-  if (!isMobile) await expect(ticket(page).getByRole("button", { name: "Review and order" })).toBeVisible();
+  if (!isMobile) await expect(cart(page).getByRole("button", { name: "Review and order" })).toBeVisible();
 
   await ask(page, "make it two");
   await expect(preview(page)).toContainText("2 ×");
@@ -64,7 +64,7 @@ test("a stale preview can't be confirmed after the cart changes", async ({ page 
   await enterAsTestUser(page);
   await ask(page, "something spicy please");
   await expect(preview(page)).toBeVisible();
-  await ticket(page)
+  await cart(page)
     .getByRole("button", { name: /One more/ })
     .click();
 
@@ -73,23 +73,23 @@ test("a stale preview can't be confirmed after the cart changes", async ({ page 
   await expect(preview(page)).toContainText("2 ×");
 });
 
-test("the ticket keeps a spending limit until the user drops it", async ({ page }) => {
+test("the cart keeps a spending limit until the user drops it", async ({ page }) => {
   await enterAsTestUser(page);
   await ask(page, "something spicy under 400 please");
   await expect(preview(page)).toBeVisible();
-  await ticket(page)
+  await cart(page)
     .getByRole("button", { name: /^One more/ })
     .click();
-  await expect(ticket(page).getByRole("alert")).toContainText("over the ₹400 limit");
-  await ticket(page).getByRole("button", { name: "Drop the ₹400 limit" }).click();
-  await expect(ticket(page).getByRole("button", { name: /^One less/ })).toBeVisible();
-  await expect(ticket(page)).not.toContainText("limit");
+  await expect(cart(page).getByRole("alert")).toContainText("over the ₹400 limit");
+  await cart(page).getByRole("button", { name: "Drop the ₹400 limit" }).click();
+  await expect(cart(page).getByRole("button", { name: /^One less/ })).toBeVisible();
+  await expect(cart(page)).not.toContainText("limit");
 });
 
 test("friends add dishes through a shared link and the host sees it live", async ({ page, browser }) => {
   await enterAsTestUser(page);
   await ask(page, "something spicy please");
-  await ticket(page).getByRole("button", { name: "Order with friends" }).click();
+  await cart(page).getByRole("button", { name: "Order with friends" }).click();
   const link = await page.getByLabel("Group order link").inputValue();
 
   const guest = await (await browser.newContext()).newPage();
@@ -102,7 +102,7 @@ test("friends add dishes through a shared link and the host sees it live", async
   await addButtons.nth(3).click();
 
   await expect(guest.getByText(`Asha added ${dish}`)).toBeVisible();
-  await expect(ticket(page)).toContainText(dish);
+  await expect(cart(page)).toContainText(dish);
 });
 
 test("find a dish without the chat, then order it with Genie @phone", async ({ page, isMobile }) => {
@@ -113,10 +113,10 @@ test("find a dish without the chat, then order it with Genie @phone", async ({ p
   await expect(page).toHaveURL(/cuisine=South\+Indian&query=dosa/);
   const add = page.getByRole("button", { name: /^Add .*Dosa.* from/ });
   await add.first().click();
-  await expect(page.getByText(/Dosa.* is on your ticket/)).toBeVisible();
+  await expect(page.getByText(/Dosa.* is in your cart/)).toBeVisible();
 
   // Ordering goes through the chat: a preview, and then a yes.
-  if (isMobile) await page.getByRole("button", { name: /1 dish on your ticket/ }).click();
+  if (isMobile) await page.getByRole("button", { name: /1 dish in your cart/ }).click();
   await page.getByRole("button", { name: "Review and order" }).last().click();
   await expect(page.getByText(/^New order from .+: show me the order preview$/)).toBeVisible();
   await preview(page)
@@ -135,18 +135,18 @@ test("a menu shows what is left out, and asks before it changes the restaurant",
   await page.getByText(/left out for you/).click();
   await expect(page.getByText(/^Peanut Chikki contains peanut, which you must avoid/)).toBeVisible(); // The test user is allergic to peanuts.
   await page.getByRole("button", { name: /^Add / }).first().click();
-  await expect(page.getByText("1 on your ticket")).toBeVisible();
+  await expect(page.getByText("1 in the cart")).toBeVisible();
 
   await page.goto("/restaurants?cuisine=Chinese");
   await page.getByRole("button", { name: /^Add / }).first().click();
-  await page.getByRole("button", { name: "Keep my ticket" }).click();
-  await expect(ticket(page).getByRole("button", { name: /^Remove/ })).toHaveCount(1);
+  await page.getByRole("button", { name: "Keep my cart" }).click();
+  await expect(cart(page).getByRole("button", { name: /^Remove/ })).toHaveCount(1);
   const dish = (await page.getByRole("button", { name: /^Add / }).first().getAttribute("aria-label"))!.match(
     /^Add (.*) from/,
   )![1]!;
   await page.getByRole("button", { name: /^Add / }).first().click();
   await page.getByRole("button", { name: "Empty it and add this" }).click();
-  await expect(ticket(page)).toContainText(dish);
+  await expect(cart(page)).toContainText(dish);
 });
 
 test("the orders page cancels an order that the kitchen has not started", async ({ page }) => {
@@ -159,7 +159,7 @@ test("the orders page cancels an order that the kitchen has not started", async 
   await page.getByRole("link", { name: "Orders" }).click();
   await page.getByRole("button", { name: "Cancel order" }).click();
   await page.getByRole("button", { name: "Yes, cancel it" }).click();
-  await expect(page.getByText(/, cancelled/)).toBeVisible();
+  await expect(page.getByText("Cancelled", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Order again from/ })).toBeVisible();
 });
 
@@ -206,6 +206,28 @@ test("the token page gives a working MCP token", async ({ page, request }) => {
   expect(await response.text()).toContain("place_order");
   // The login token itself is never readable by scripts in the page.
   expect(await page.evaluate(() => document.cookie)).toBe("");
+});
+
+test("a new chat opens empty and never loses what is typed", async ({ page }) => {
+  await enterAsTestUser(page);
+  await ask(page, "something spicy please");
+  await expect(preview(page)).toBeVisible();
+  await page.route("**/api/chat/new", async (route) => {
+    await new Promise((done) => setTimeout(done, 800)); // A slow server.
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "New chat" }).click();
+  await ask(page, "show me something");
+  await expect(page.getByText("show me something")).toBeVisible();
+  await expect(preview(page)).toHaveCount(0);
+});
+
+test("the dish photos load and their makers are credited", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByRole("link", { name: "Photo credits" }).click();
+  const photo = page.getByRole("main").locator("img").first();
+  await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.getByText("Creative Commons BY 2.0")).toBeVisible();
 });
 
 test("a reply that finished after the connection broke is recovered, not repeated", async ({ page }) => {

@@ -29,22 +29,30 @@ export function ProfileForm() {
   }
 
   return (
-    <form onSubmit={save} onChange={() => setState("idle")} className="mt-6 space-y-5">
-      {profile ? (
+    <form onSubmit={save} onChange={() => setState("idle")} className="mt-8">
+      {profile && (
         <>
           <ProfileFields profile={profile} />
-          <button className="btn btn-main" disabled={state === "saving"}>
-            Save profile
-          </button>
-          <span role="status" className="ml-3 text-leaf">
-            {state === "saved" && "Profile saved"}
-          </span>
+          <div className="mt-8 flex items-center gap-4 border-t border-line pt-6">
+            <button className="btn btn-main" disabled={state === "saving"}>
+              Save profile
+            </button>
+            <span role="status" className="font-medium text-good">
+              {state === "saved" && "Profile saved"}
+            </span>
+          </div>
         </>
-      ) : (
-        !error && <p role="status">Loading your profile</p>
+      )}
+      {!profile && !error && (
+        <>
+          <p role="status" className="sr-only">
+            Loading your profile
+          </p>
+          <div className="skeleton h-80" />
+        </>
       )}
       {error && (
-        <p role="alert" className="rounded-md bg-mirchi-soft px-3 py-2 text-mirchi">
+        <p role="alert" className="mt-4 rounded-lg bg-bad-soft px-3 py-2.5 text-bad">
           {error}
         </p>
       )}

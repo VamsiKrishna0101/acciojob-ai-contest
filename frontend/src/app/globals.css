@@ -1,51 +1,61 @@
 @import "tailwindcss";
 
 @theme {
-  /* Banana leaf, turmeric, kokum, steel and chilli: the colours of the kitchen. */
-  --color-leaf: #0e5a3c;
-  --color-leaf-dark: #0a4530;
-  --color-leaf-soft: #dcebe3;
-  --color-haldi: #f6b800;
-  --color-haldi-dark: #dfa600;
-  --color-haldi-soft: #fdf0c4;
-  --color-kokum: #2c1024;
-  --color-kokum-soft: #6a5263;
-  --color-steel: #e8edee;
-  --color-steel-line: #c9d3d5;
-  --color-mirchi: #c4261d;
-  --color-mirchi-soft: #fbe4e2;
-  --color-egg: #b26a00;
+  /* The food photos bring the bright colours. Wine is kept for the brand and for what can be pressed. */
+  --color-ink: #231a1e;
+  --color-muted: #665b61;
+  --color-line: #e8e2e4;
+  --color-edge: #d5ccd0;
+  --color-field: #94878d;
+  --color-page: #f8f5f6;
+  --color-brand: #6b1230;
+  --color-brand-dark: #530c24;
+  --color-brand-soft: #f8ecf0;
+  --color-deep: #2b0815;
+  --color-good: #0b7a4b;
+  --color-good-soft: #e4f5ec;
+  --color-bad: #bf2419;
+  --color-bad-soft: #fdeceb;
+  --color-warn: #774a00;
+  --color-warn-soft: #fff3d6;
 
-  --font-sign: "Khand", sans-serif;
-  --font-body: "Hind", sans-serif;
+  --font-sans: "Geist Variable", "Hind", system-ui, sans-serif;
+  /* For the name of a page, a restaurant or a dish that has the room to be large. */
+  --font-display: "Newsreader Variable", "Hind", Georgia, serif;
 
-  --animate-ticket-nudge: ticket-nudge 600ms ease-out;
-  --animate-ticket-drop: ticket-drop 700ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
-  --animate-plates-in: plates-in 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  --animate-stamp: stamp 380ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+  --shadow-float: 0 1px 2px rgb(43 8 21 / 0.06), 0 12px 32px -8px rgb(43 8 21 / 0.18);
+
+  --animate-bump: bump 260ms ease-out;
+  --animate-sheet: sheet 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-settle-up: settle-up 1400ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-settle-down: settle-down 1400ms cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-listening: listening 1.2s ease-in-out infinite;
 
-  @keyframes ticket-nudge {
-    0% { transform: rotate(0); }
-    25% { transform: rotate(-1.6deg); }
-    55% { transform: rotate(1deg); }
-    80% { transform: rotate(-0.4deg); }
-    100% { transform: rotate(0); }
+  @keyframes bump {
+    40% {
+      transform: scale(1.35);
+    }
   }
-  @keyframes ticket-drop {
-    from { transform: translateY(-60%); opacity: 0; }
-    to { transform: translateY(0); opacity: 1; }
+  @keyframes sheet {
+    from {
+      transform: translateY(2.5rem);
+      opacity: 0;
+    }
   }
-  @keyframes plates-in {
-    from { transform: translateX(70%); }
-    to { transform: translateX(0); }
+  @keyframes settle-up {
+    from {
+      transform: translateY(18%);
+    }
   }
-  @keyframes stamp {
-    from { transform: rotate(-9deg) scale(2.2); opacity: 0; }
-    to { transform: rotate(-9deg) scale(1); opacity: 1; }
+  @keyframes settle-down {
+    from {
+      transform: translateY(-18%);
+    }
   }
   @keyframes listening {
-    50% { box-shadow: 0 0 0 8px rgb(196 38 29 / 0.18); }
+    50% {
+      box-shadow: 0 0 0 8px rgb(191 36 25 / 0.18);
+    }
   }
 }
 
@@ -55,33 +65,42 @@
     height: 100%;
   }
   body {
-    background: var(--color-steel);
-    color: var(--color-kokum);
-    font-family: var(--font-body);
-    font-size: 1rem;
+    background: white;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
     line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
   }
   h1,
   h2,
   h3 {
-    font-family: var(--font-sign);
     font-weight: 600;
-    line-height: 1.05;
+    line-height: 1.25;
+    letter-spacing: -0.012em;
     text-wrap: balance;
   }
   button,
-  summary {
+  summary,
+  select {
     cursor: pointer;
   }
   button:disabled {
     cursor: not-allowed;
-    opacity: 0.55;
+    opacity: 0.5;
   }
   :focus-visible {
-    outline: 3px solid var(--color-haldi);
+    outline: 2px solid var(--color-brand);
     outline-offset: 2px;
-    box-shadow: 0 0 0 2px var(--color-kokum);
   }
+}
+
+/* Newsreader draws finer strokes at large sizes by itself. */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 480;
+  line-height: 1.04;
+  letter-spacing: -0.024em;
 }
 
 @utility btn {
@@ -90,43 +109,60 @@
   justify-content: center;
   gap: 0.5rem;
   min-height: 2.75rem;
-  padding: 0.35rem 1.1rem 0.25rem;
-  border-radius: 0.5rem;
-  font-family: var(--font-sign);
-  font-size: 1.2rem;
+  padding: 0.5rem 1.125rem;
+  border-radius: 0.625rem;
   font-weight: 600;
-  line-height: 1.1;
+  line-height: 1.2;
+  transition:
+    background-color 120ms,
+    border-color 120ms,
+    color 120ms;
 }
 @utility btn-main {
-  background: var(--color-haldi);
-  color: var(--color-kokum);
+  background: var(--color-brand);
+  color: white;
   &:hover:not(:disabled) {
-    background: var(--color-haldi-dark);
+    background: var(--color-brand-dark);
   }
 }
 @utility btn-plain {
   background: white;
-  color: var(--color-kokum);
-  border: 1.5px solid var(--color-steel-line);
+  color: var(--color-ink);
+  border: 1px solid var(--color-edge);
   &:hover:not(:disabled) {
-    border-color: var(--color-kokum);
+    border-color: var(--color-ink);
   }
 }
 @utility field {
   width: 100%;
   min-height: 2.75rem;
-  padding: 0.5rem 0.8rem;
-  border: 1.5px solid var(--color-steel-line);
-  border-radius: 0.5rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--color-field);
+  border-radius: 0.625rem;
   background: white;
+  &:hover {
+    border-color: var(--color-muted);
+  }
 }
-
-/* A kitchen order ticket: square paper with a torn bottom edge. */
-@utility ticket-paper {
-  --tooth: 7px;
-  background: white;
-  padding-bottom: 1.75rem;
-  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--tooth)) 100%;
+@utility link {
+  color: var(--color-brand);
+  font-weight: 500;
+  text-underline-offset: 4px;
+  &:hover {
+    text-decoration: underline;
+  }
+}
+/* Links inside a sentence are underlined, so they do not depend on colour. */
+@utility link-inline {
+  color: var(--color-brand);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+/* A grey shape in the place of something that is still loading. */
+@utility skeleton {
+  border-radius: 0.625rem;
+  background: #eee9eb;
+  animation: pulse 1.6s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

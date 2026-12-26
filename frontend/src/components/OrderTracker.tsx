@@ -1,4 +1,3 @@
-import { Check, X } from "lucide-react";
 import type { Order, OrderStatus } from "@/lib/types";
 
 const STEPS: { status: OrderStatus; label: string }[] = [
@@ -19,37 +18,41 @@ export const STATUS_NEWS: Partial<Record<OrderStatus, string>> = {
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
 
+export function StatusBadge({ status }: { status: OrderStatus }) {
+  const colours =
+    status === "CANCELLED"
+      ? "bg-bad-soft text-bad"
+      : status === "DELIVERED"
+        ? "bg-page text-ink"
+        : "bg-good-soft text-good";
+  const label = status === "CANCELLED" ? "Cancelled" : STEPS.find((step) => step.status === status)!.label;
+  return (
+    <span className={`inline-flex rounded-md px-2 py-0.5 text-[0.8125rem] font-semibold whitespace-nowrap ${colours}`}>
+      {label}
+    </span>
+  );
+}
+
 export function OrderTracker({ order }: { order: Order }) {
-  if (order.status === "CANCELLED") {
-    return (
-      <p className="flex items-center gap-2 text-mirchi">
-        <X size={18} aria-hidden /> Cancelled
-      </p>
-    );
-  }
+  if (order.status === "CANCELLED") return <StatusBadge status="CANCELLED" />;
   const current = STEPS.findIndex((step) => step.status === order.status);
   return (
-    <ol aria-label="Order progress" className="flex">
+    <ol aria-label="Order progress" className="grid grid-cols-5 gap-1.5">
       {STEPS.map(({ status, label }, index) => {
-        const done = index <= current;
         const at = order.history.find((event) => event.status === status)?.at;
         return (
-          <li key={status} aria-current={index === current ? "step" : undefined} className="relative flex-1 text-center">
-            {index > 0 && (
+          <li key={status} aria-current={index === current ? "step" : undefined}>
+            <span aria-hidden className="block h-1.5 overflow-hidden rounded-full bg-line">
               <span
-                aria-hidden
-                className={`absolute top-3 right-1/2 h-1 w-full -translate-y-1/2 transition-colors duration-500 ${done ? "bg-leaf" : "bg-steel-line"}`}
+                className={`block h-full rounded-full bg-good transition-[width] duration-700 ease-out ${index <= current ? "w-full" : "w-0"}`}
               />
-            )}
-            <span
-              className={`relative z-10 mx-auto flex size-6 items-center justify-center rounded-full transition-colors duration-500 ${done ? "bg-leaf text-white" : "bg-steel-line"} ${index === current ? "ring-4 ring-haldi" : ""}`}
-            >
-              {done && <Check size={14} aria-hidden strokeWidth={3} />}
             </span>
-            <span className={`mt-2 block text-[0.82rem] leading-tight ${done ? "font-semibold" : "text-kokum-soft"}`}>
+            <span
+              className={`mt-2 block text-[0.8125rem] leading-tight ${index === current ? "font-semibold" : "text-muted"}`}
+            >
               {label}
             </span>
-            {at && <span className="block text-xs text-kokum-soft">{time(at)}</span>}
+            {at && <span className="block text-xs text-muted">{time(at)}</span>}
           </li>
         );
       })}

@@ -31,7 +31,7 @@ export function useAddDish(onCart: (cart: Cart) => void) {
     setNotice(null);
     try {
       onCart(await api<Cart>("/cart/items", { method: "POST", body: { dishId: dish.id, quantity: 1, replaceCart } }));
-      setNotice({ text: `${dish.name} is on your ticket`, bad: false });
+      setNotice({ text: `${dish.name} is in your cart`, bad: false });
     } catch (cause) {
       if (cause instanceof ApiError && cause.code === "DIFFERENT_RESTAURANT") {
         setConflict(dish);
@@ -48,23 +48,23 @@ export function useAddDish(onCart: (cart: Cart) => void) {
     <>
       <p
         role="status"
-        className={`pointer-events-none sticky bottom-4 z-20 mx-auto w-fit max-w-[90%] rounded-lg px-4 pt-2 pb-1.5 text-white ${notice ? "" : "invisible"} ${notice?.bad ? "bg-mirchi" : "bg-kokum"}`}
+        className={`pointer-events-none sticky bottom-4 z-20 mx-auto w-fit max-w-[90%] rounded-xl px-4 py-2.5 font-medium text-white shadow-float ${notice ? "" : "invisible"} ${notice?.bad ? "bg-bad" : "bg-ink"}`}
       >
         {notice?.text}
       </p>
       <dialog
         ref={dialog}
         aria-labelledby="conflict-title"
-        className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-lg p-5 text-kokum backdrop:bg-kokum/60"
+        className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-2xl p-6 text-ink backdrop:bg-ink/50"
       >
-        <h2 id="conflict-title" className="text-3xl">
-          Start a new ticket?
+        <h2 id="conflict-title" className="display text-[1.75rem]">
+          Start a new cart?
         </h2>
-        <p className="mt-2">
-          Your ticket has dishes from another restaurant, and one order comes from one kitchen. To add {conflict?.name},
-          the current ticket is emptied.
+        <p className="mt-2 text-muted">
+          Your cart has dishes from another restaurant, and one order comes from one kitchen. To add {conflict?.name},
+          the current cart is emptied.
         </p>
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-6 flex flex-wrap gap-2">
           <button
             className="btn btn-main"
             onClick={() => {
@@ -75,7 +75,7 @@ export function useAddDish(onCart: (cart: Cart) => void) {
             Empty it and add this
           </button>
           <button className="btn btn-plain" onClick={() => dialog.current?.close()}>
-            Keep my ticket
+            Keep my cart
           </button>
         </div>
       </dialog>

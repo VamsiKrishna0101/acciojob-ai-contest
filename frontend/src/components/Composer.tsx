@@ -1,6 +1,6 @@
 "use client";
 
-import { LoaderCircle, Mic, SendHorizontal, Volume2, VolumeX } from "lucide-react";
+import { ArrowUp, LoaderCircle, Mic, Volume2, VolumeX } from "lucide-react";
 import { useEffect, type RefObject } from "react";
 import type { useVoice, VoiceLanguage } from "@/lib/useVoice";
 
@@ -41,20 +41,20 @@ export function Composer({
         event.preventDefault();
         onSend();
       }}
-      className="mx-auto w-full max-w-3xl px-4 pb-3 sm:px-6"
+      className="w-full"
     >
       {voice.problem && (
-        <p role="alert" className="mb-2 text-[0.95rem] text-mirchi">
+        <p role="alert" className="mb-2 text-bad">
           {voice.problem}
         </p>
       )}
-      <div className="flex items-end gap-1 rounded-xl border-2 border-kokum bg-white p-1.5 focus-within:border-leaf focus-within:ring-3 focus-within:ring-haldi">
+      <div className="flex items-end gap-1.5 rounded-2xl border border-field bg-white p-2 shadow-float focus-within:border-brand focus-within:ring-3 focus-within:ring-brand/20">
         <textarea
           ref={inputRef}
           rows={1}
           maxLength={1000}
           aria-label="Message Genie"
-          placeholder={voice.listening ? "Listening" : "What do you feel like eating?"}
+          placeholder={voice.listening ? "Listening" : "Kuch teekha, 300 ke andar"}
           value={voice.listening ? voice.heard : value}
           readOnly={voice.listening}
           onChange={(event) => onValue(event.target.value)}
@@ -64,7 +64,7 @@ export function Composer({
               onSend();
             }
           }}
-          className="max-h-36 min-h-11 flex-1 resize-none bg-transparent px-2.5 pt-2.5 pb-1.5 focus-visible:shadow-none focus-visible:outline-none"
+          className="max-h-36 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-2.5 py-2.5 text-base placeholder:text-muted focus-visible:outline-none"
         />
         {voice.canListen && (
           <button
@@ -73,17 +73,21 @@ export function Composer({
             aria-pressed={voice.listening}
             disabled={busy}
             onClick={() => (voice.listening ? voice.stop() : voice.listen(language))}
-            className={`flex size-11 items-center justify-center rounded-lg ${voice.listening ? "animate-listening bg-mirchi text-white" : "hover:bg-steel"}`}
+            className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${voice.listening ? "animate-listening bg-bad text-white" : "text-muted hover:bg-page hover:text-ink"}`}
           >
             <Mic size={20} aria-hidden />
           </button>
         )}
-        <button aria-label="Send" disabled={busy || !value.trim()} className="btn btn-main size-11 p-0">
-          {busy ? <LoaderCircle size={20} aria-hidden className="animate-spin" /> : <SendHorizontal size={20} aria-hidden />}
+        <button
+          aria-label="Send"
+          disabled={busy || !value.trim()}
+          className="btn btn-main size-11 shrink-0 rounded-xl p-0"
+        >
+          {busy ? <LoaderCircle size={20} aria-hidden className="animate-spin" /> : <ArrowUp size={20} aria-hidden />}
         </button>
       </div>
-      <div className="mt-1.5 flex items-center justify-between gap-3 text-sm text-kokum-soft">
-        <span>Genie always shows the bill and waits for your yes.</span>
+      <div className="mt-2 flex min-h-8 items-center justify-between gap-3 px-1 text-[0.8125rem] text-muted">
+        <span>Genie orders only after your yes.</span>
         {voice.canListen && (
           <span className="flex shrink-0 items-center gap-1">
             <select
@@ -101,7 +105,7 @@ export function Composer({
               aria-label="Read replies aloud"
               title="Read replies aloud"
               onClick={() => onSpeaking(!speaking)}
-              className="rounded p-1.5 hover:bg-white aria-pressed:text-leaf"
+              className="rounded-md p-1.5 hover:bg-page aria-pressed:text-brand"
             >
               {speaking ? <Volume2 size={18} aria-hidden /> : <VolumeX size={18} aria-hidden />}
             </button>

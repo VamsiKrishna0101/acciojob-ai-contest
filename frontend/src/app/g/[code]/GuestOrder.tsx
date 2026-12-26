@@ -1,11 +1,12 @@
 "use client";
 
-import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { DishArt } from "@/components/DishArt";
-import { VegMark } from "@/components/VegMark";
+import { DishPhoto } from "@/components/DishPhoto";
+import { Logo } from "@/components/Logo";
+import { MenuList } from "@/components/MenuList";
 import { api, errorText, rupees } from "@/lib/api";
+import { groupBySize } from "@/lib/dishes";
 import { allergenWords, DIETS, type CartLine, type VegType } from "@/lib/types";
 import { useLive } from "@/lib/useLive";
 
@@ -14,7 +15,7 @@ interface Group {
   hostDiet: string;
   hostAllergens: string[];
   restaurant: { id: string; name: string; cuisine: string } | null;
-  dishes: { id: string; name: string; price: number; vegType: VegType; spiceLevel: number }[];
+  dishes: { id: string; name: string; price: number; vegType: VegType; spiceLevel: number; rating: number }[];
   cart: { items: CartLine[]; total: number; maxTotal: number | null };
   additions: { guestName: string; dishName: string; quantity: number }[];
 }
@@ -58,101 +59,97 @@ export function GuestOrder({ code }: { code: string }) {
   if (closed) {
     return (
       <main className="mx-auto max-w-md px-5 py-20">
-        <h1 className="text-4xl">This link is closed</h1>
-        <p className="mt-2">{closed}</p>
-        <Link href="/" className="btn btn-main mt-5">
+        <Logo />
+        <h1 className="mt-10 display text-[2.25rem]">This link is closed</h1>
+        <p className="mt-2 text-muted">{closed}</p>
+        <Link href="/" className="btn btn-main mt-6">
           Start your own order
         </Link>
       </main>
     );
   }
-  if (!group)
+  if (!group) {
     return (
-      <p role="status" className="p-10 text-center">
-        Opening the group order
-      </p>
+      <div className="mx-auto max-w-5xl px-4 py-7 sm:px-8">
+        <p role="status" className="sr-only">
+          Opening the group order
+        </p>
+        <div className="skeleton h-10 w-72" />
+        <div className="skeleton mt-8 h-96" />
+      </div>
     );
+  }
 
   const diet = DIETS.find((item) => item.value === group.hostDiet)?.label;
   const avoided = allergenWords(group.hostAllergens);
 
   return (
     <>
-      <header className="bg-leaf py-7 text-white">
-        <div className="mx-auto max-w-4xl px-5">
-          <h1 className="text-4xl sm:text-5xl">
+      <header className="border-b border-line">
+        <div className="mx-auto max-w-5xl px-4 pt-5 pb-7 sm:px-8">
+          <Logo />
+          <h1 className="mt-8 display text-[2.25rem] sm:text-5xl">
             {group.restaurant
               ? `${group.hostName} is ordering from ${group.restaurant.name}`
               : `${group.hostName} is choosing a restaurant`}
           </h1>
-          <p className="mt-2 text-leaf-soft">
+          <p className="mt-2 text-base text-muted">
             {group.restaurant
-              ? `Add what you want. ${group.hostName} checks the ticket and places the order.`
-              : "The menu appears here as soon as the first dish is on the ticket."}
+              ? `Add what you want. ${group.hostName} checks the cart and places the order.`
+              : "The menu appears here as soon as the first dish is in the cart."}
           </p>
         </div>
       </header>
-      <div className="mx-auto grid max-w-4xl gap-6 px-5 py-6 md:grid-cols-[1fr_19rem]">
+      <div className="mx-auto grid max-w-5xl gap-8 px-4 py-7 sm:px-8 md:grid-cols-[1fr_20rem]">
         <main>
           {group.restaurant && (
             <>
-              <label className="block max-w-xs">
+              <label className="block max-w-xs font-medium">
                 Your name
                 <input
                   id="guest-name"
                   value={name}
                   maxLength={30}
                   onChange={(event) => setName(event.target.value)}
-                  className="field mt-1"
+                  className="field mt-1.5 font-normal"
                 />
               </label>
-              <h2 className="mt-6 text-3xl">Menu</h2>
-              <p className="text-kokum-soft">
+              <h2 className="display mt-8 text-[1.625rem]">Menu</h2>
+              <p className="text-muted">
                 {diet} dishes only{avoided && `, without ${avoided}`}
               </p>
-              <ul className="mt-3 divide-y-[1.5px] divide-steel-line">
-                {group.dishes.map((dish) => (
-                  <li key={dish.id} className="flex items-center gap-3 py-2.5">
-                    <DishArt name={dish.name} className="size-14" />
-                    <span className="flex-1 leading-snug">
-                      {dish.name} <VegMark type={dish.vegType} size={13} />
-                    </span>
-                    <span className="font-sign text-xl font-semibold tabular-nums">{rupees(dish.price)}</span>
-                    <button
-                      aria-label={`Add ${dish.name}`}
-                      disabled={adding === dish.id}
-                      onClick={() => add(dish)}
-                      className="btn btn-main size-11 p-0"
-                    >
-                      <Plus size={20} aria-hidden />
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <div className="mt-6">
+                <MenuList
+                  entries={groupBySize(group.dishes)}
+                  inCart={(dish) => group.cart.items.find((line) => line.dishId === dish.id)?.quantity}
+                  isDisabled={(dish) => adding === dish.id}
+                  onAdd={add}
+                />
+              </div>
             </>
           )}
         </main>
-        <aside aria-label="Shared ticket" className="order-first md:order-none">
-          <div className="ticket-paper px-5 pt-5 md:sticky md:top-5">
-            <h2 className="text-2xl">Shared ticket</h2>
-            <ul className="mt-2">
+        <aside aria-label="Shared cart" className="order-first md:order-none">
+          <div className="rounded-2xl border border-line p-5 md:sticky md:top-5">
+            <h2 className="display text-[1.625rem]">Shared cart</h2>
+            <ul className="mt-3 space-y-3">
               {group.cart.items.map((line) => (
-                <li key={line.dishId} className="flex justify-between gap-3">
-                  <span>
+                <li key={line.dishId} className="flex items-center gap-3">
+                  <DishPhoto name={line.name} sizes="40px" className="size-10 rounded-lg" />
+                  <span className="flex-1 leading-snug">
                     {line.quantity} × {line.name}
                   </span>
-                  <span className="tabular-nums">{rupees(line.lineTotal)}</span>
+                  <span>{rupees(line.lineTotal)}</span>
                 </li>
               ))}
             </ul>
-            <p className="mt-2 flex items-baseline justify-between border-t border-dashed border-steel-line pt-2">
-              <span className="text-kokum-soft">
-                {group.cart.maxTotal ? `Limit ${rupees(group.cart.maxTotal)}` : "Total"}
-              </span>
-              <span className="font-sign text-2xl font-semibold tabular-nums">{rupees(group.cart.total)}</span>
+            <p className="mt-4 flex items-baseline justify-between border-t border-line pt-4 font-semibold">
+              <span>Total</span>
+              <span className="text-xl">{rupees(group.cart.total)}</span>
             </p>
+            {group.cart.maxTotal && <p className="text-muted">The limit is {rupees(group.cart.maxTotal)}.</p>}
             {group.additions.length > 0 && (
-              <ul className="mt-2 text-sm text-kokum-soft">
+              <ul className="mt-3 text-[0.8125rem] text-muted">
                 {group.additions.map((addition, index) => (
                   <li key={index}>
                     {addition.guestName} added {addition.dishName}
@@ -160,7 +157,7 @@ export function GuestOrder({ code }: { code: string }) {
                 ))}
               </ul>
             )}
-            <p role="status" className={`mt-2 ${notice?.bad ? "text-mirchi" : "text-leaf"}`}>
+            <p role="status" className={`mt-3 font-medium empty:hidden ${notice?.bad ? "text-bad" : "text-good"}`}>
               {notice?.text}
             </p>
           </div>

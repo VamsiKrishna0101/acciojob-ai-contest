@@ -1,12 +1,7 @@
-import "@fontsource/hind/latin-400.css";
-import "@fontsource/hind/latin-600.css";
-import "@fontsource/hind/latin-ext-400.css";
-import "@fontsource/hind/latin-ext-600.css";
+import "@fontsource-variable/geist/wght.css";
+import "@fontsource-variable/newsreader/opsz.css";
 import "@fontsource/hind/devanagari-400.css";
-import "@fontsource/khand/latin-500.css";
-import "@fontsource/khand/latin-600.css";
-import "@fontsource/khand/latin-ext-600.css";
-import "@fontsource/khand/devanagari-600.css";
+import "@fontsource/hind/devanagari-600.css";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
@@ -17,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0e5a3c",
+  themeColor: "#ffffff",
   interactiveWidget: "resizes-content",
 };
 

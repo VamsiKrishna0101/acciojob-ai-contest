@@ -41,7 +41,9 @@ export async function viewGroup(code: string): Promise<GroupView> {
     },
     dishes: (menu?.dishes ?? [])
       .filter((dish) => dish.suitable && !dish.allergens.some((a) => cart.avoidAllergens.includes(a)))
-      .map(({ id, name, price, vegType, spiceLevel, allergens }) => ({ id, name, price, vegType, spiceLevel, allergens })),
+      .map(({ id, name, price, vegType, spiceLevel, rating, allergens }) => {
+        return { id, name, price, vegType, spiceLevel, rating, allergens };
+      }),
     cart: { items: cart.items, total: cart.total, maxTotal: cart.maxTotal },
     additions,
   };

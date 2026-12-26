@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { DishArt } from "@/components/DishArt";
-import { OrderTracker } from "@/components/OrderTracker";
+import { DishPhoto } from "@/components/DishPhoto";
+import { OrderTracker, StatusBadge } from "@/components/OrderTracker";
 import { api, errorText, rupees } from "@/lib/api";
 import { leaveForGenie } from "@/lib/handoff";
 import type { Order } from "@/lib/types";
-import { useTicket } from "@/lib/useTicket";
+import { useCart } from "@/lib/useCart";
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-IN", {
@@ -18,11 +18,14 @@ const when = (iso: string) =>
     hour: "numeric",
     minute: "2-digit",
   });
-const PLATES = 3;
+const isOver = (order: Order) => order.status === "DELIVERED" || order.status === "CANCELLED";
+const dishesOf = (order: Order) => order.items.map((line) => `${line.quantity} × ${line.name}`).join(", ");
 
 export function OrderList() {
   const router = useRouter();
-  const { orders, ready, refresh } = useTicket();
+  const { orders, ready, refresh } = useCart();
+  const active = orders.filter((order) => !isOver(order));
+  const past = orders.filter(isOver);
 
   function again(order: Order) {
     const dishes = order.items.map((line) => `${line.quantity} ${line.name}`).join(" and ");
@@ -31,34 +34,72 @@ export function OrderList() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-7 sm:px-6">
-      <h1 className="text-5xl">Your orders</h1>
+    <main className="mx-auto w-full max-w-5xl px-4 py-7 sm:px-8">
+      <h1 className="display text-[2.25rem] sm:text-[2.75rem]">Your orders</h1>
       {!ready && (
-        <p role="status" className="mt-4">
-          Finding your orders
-        </p>
+        <>
+          <p role="status" className="sr-only">
+            Finding your orders
+          </p>
+          <div className="skeleton mt-6 h-44" />
+          <div className="skeleton mt-6 h-64" />
+        </>
       )}
       {ready && orders.length === 0 && (
-        <div className="mt-4">
-          <p>You have not ordered anything yet. Your orders show up here, with live progress.</p>
-          <Link href="/restaurants" className="btn btn-main mt-4">
-            See what’s cooking
+        <div className="mt-6 rounded-2xl bg-page px-6 py-12 text-center">
+          <p className="text-lg font-semibold">No orders yet</p>
+          <p className="mt-1 text-muted">They show up here, with live progress.</p>
+          <Link href="/restaurants" className="btn btn-main mt-5">
+            See what is open
           </Link>
         </div>
       )}
-      <ul className="mt-6 space-y-5">
-        {orders.map((order) => (
-          <OrderRow key={order.id} order={order} onAgain={() => again(order)} onChange={refresh} />
-        ))}
-      </ul>
+
+      {active.length > 0 && (
+        <ul className="mt-6 space-y-5">
+          {active.map((order) => (
+            <ActiveOrder key={order.id} order={order} onChange={refresh} />
+          ))}
+        </ul>
+      )}
+
+      {past.length > 0 && (
+        <section className="mt-10 first-of-type:mt-6">
+          <h2 className="display text-[1.625rem]">Earlier</h2>
+          <ul className="mt-3 divide-y divide-line border-y border-line">
+            {past.map((order) => (
+              <li key={order.id} className="flex flex-wrap items-center gap-x-5 gap-y-3 py-4 md:flex-nowrap">
+                <DishPhoto name={order.items[0]!.name} sizes="64px" className="size-16 rounded-xl" />
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-base">{order.restaurant.name}</h3>
+                  <p className="text-muted md:truncate">{dishesOf(order)}</p>
+                  <p className="text-[0.8125rem] text-muted">{when(order.placedAt)}</p>
+                </div>
+                <div className="flex w-full items-center justify-between gap-6 md:w-auto">
+                  <span className="md:w-24">
+                    <StatusBadge status={order.status} />
+                  </span>
+                  <span className="font-semibold md:w-16 md:text-right">{rupees(order.total)}</span>
+                  <button
+                    className="btn btn-plain min-h-10 px-4"
+                    aria-label={`Order again from ${order.restaurant.name}`}
+                    onClick={() => again(order)}
+                  >
+                    Order again
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </main>
   );
 }
 
-function OrderRow({ order, onAgain, onChange }: { order: Order; onAgain: () => void; onChange: () => Promise<void> }) {
+function ActiveOrder({ order, onChange }: { order: Order; onChange: () => Promise<void> }) {
   const [state, setState] = useState<"idle" | "asking" | "cancelling">("idle");
   const [error, setError] = useState("");
-  const isOver = order.status === "DELIVERED" || order.status === "CANCELLED";
 
   async function cancel() {
     setState("cancelling");
@@ -73,50 +114,32 @@ function OrderRow({ order, onAgain, onChange }: { order: Order; onAgain: () => v
   }
 
   return (
-    <li className="rounded-lg border-[1.5px] border-steel-line bg-white p-4 sm:p-5">
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-        <span className="flex">
-          {order.items.slice(0, PLATES).map((line, index) => (
-            <DishArt
-              key={line.dishId}
-              name={line.name}
-              className={`size-18 rounded-full bg-white ${index > 0 ? "-ml-7" : ""}`}
-            />
-          ))}
-        </span>
-        <div className="min-w-48 flex-1">
-          <div className="flex items-baseline justify-between gap-4 text-2xl">
-            <h2>{order.restaurant.name}</h2>
-            <span className="font-sign font-semibold tabular-nums">{rupees(order.total)}</span>
+    <li className="rounded-2xl border border-line p-5 sm:p-6">
+      <div className="flex items-start gap-4">
+        <DishPhoto name={order.items[0]!.name} sizes="80px" className="size-20 rounded-xl" />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="display text-[1.625rem]">{order.restaurant.name}</h2>
+            <span className="text-lg font-semibold">{rupees(order.total)}</span>
           </div>
-          <p className="leading-snug">{order.items.map((line) => `${line.quantity} × ${line.name}`).join(", ")}</p>
-          <p className="text-[0.95rem] text-kokum-soft">
-            {when(order.placedAt)}
-            {order.status === "DELIVERED" && ", delivered"}
-            {order.status === "CANCELLED" && <span className="text-mirchi">, cancelled</span>}
+          <p className="mt-0.5">{dishesOf(order)}</p>
+          <p className="text-muted">
+            About {order.etaMinutes} min to {order.address}
           </p>
         </div>
-        {isOver && (
-          <button className="btn btn-plain" aria-label={`Order again from ${order.restaurant.name}`} onClick={onAgain}>
-            Order again
-          </button>
-        )}
       </div>
-
-      {!isOver && (
-        <div className="mt-5">
-          <OrderTracker order={order} />
-        </div>
-      )}
+      <div className="mt-6">
+        <OrderTracker order={order} />
+      </div>
       {order.canCancel && (
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="mt-5 flex flex-wrap items-center gap-2">
           {state === "idle" ? (
             <button className="btn btn-plain" onClick={() => setState("asking")}>
               Cancel order
             </button>
           ) : (
             <>
-              <button className="btn bg-mirchi text-white" disabled={state === "cancelling"} onClick={cancel}>
+              <button className="btn bg-bad text-white" disabled={state === "cancelling"} onClick={cancel}>
                 Yes, cancel it
               </button>
               <button className="btn btn-plain" disabled={state === "cancelling"} onClick={() => setState("idle")}>
@@ -127,7 +150,7 @@ function OrderRow({ order, onAgain, onChange }: { order: Order; onAgain: () => v
         </div>
       )}
       {error && (
-        <p role="alert" className="mt-3 text-mirchi">
+        <p role="alert" className="mt-4 text-bad">
           {error}
         </p>
       )}

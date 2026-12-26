@@ -1,10 +1,8 @@
-import { rupees } from "@/lib/api";
-import type { ToolCall } from "@/lib/types";
 import { distinctDishes } from "@/lib/dishes";
-import { DishArt } from "./DishArt";
-import { VegMark } from "./VegMark";
+import type { ToolCall } from "@/lib/types";
+import { DishCard } from "./DishCard";
 
-const MAX_PICKS = 6;
+const MAX_PICKS = 4;
 
 /** Dishes from Genie's last search, shown when it is waiting for the user to choose. */
 export function DishPicks({ calls, onPick }: { calls: ToolCall[]; onPick: (text: string) => void }) {
@@ -22,23 +20,19 @@ export function DishPicks({ calls, onPick }: { calls: ToolCall[]; onPick: (text:
   if (picks.length === 0) return null;
 
   return (
-    <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+    <ul className="grid grid-cols-2 gap-x-4 gap-y-5 sm:ml-11 sm:grid-cols-4">
       {picks.map(({ dish, restaurant }) => (
         <li key={dish.id}>
           <button
             onClick={() => onPick(`I'll take the ${dish.name} from ${restaurant.name}`)}
-            className="flex h-full w-full items-center gap-3 rounded-lg border-[1.5px] border-steel-line bg-white p-2.5 text-left hover:border-leaf"
+            className="group block w-full rounded-xl text-left"
           >
-            <DishArt name={dish.name} className="size-16" />
-            <span className="min-w-0 flex-1">
-              <span className="block leading-snug font-semibold">
-                {dish.name} <VegMark type={dish.veg_type} size={13} />
-              </span>
-              <span className="block text-sm text-kokum-soft">
-                {restaurant.name}, {dish.eta_minutes} min
-              </span>
-            </span>
-            <span className="font-sign text-xl font-semibold tabular-nums">{rupees(dish.price)}</span>
+            <DishCard
+              name={dish.name}
+              price={dish.price}
+              vegType={dish.veg_type}
+              detail={`${restaurant.name}, ${dish.eta_minutes} min`}
+            />
           </button>
         </li>
       ))}

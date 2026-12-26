@@ -5,7 +5,7 @@ Three parts, one set of rules:
 ```mermaid
 flowchart LR
   subgraph Web["frontend (Next.js)"]
-    UI["Chat, ticket, order tracker"] --> Proxy["/api proxy<br/>adds the token from the cookie"]
+    UI["Chat, cart, order tracker"] --> Proxy["/api proxy<br/>adds the token from the cookie"]
   end
   Friend["Friend with a group link"] --> Proxy
   Client["Claude Code, Cursor,<br/>MCP Inspector"] -->|"bearer token"| MCP
@@ -47,7 +47,7 @@ Each backend feature is one folder in `backend/src`, and a request always goes
 | `events` | Server-Sent Events: tells open pages that a cart or an order changed |
 
 The web app has its pages in `frontend/src/app` (chat, restaurants, orders, profile, connect), its building blocks in
-`components`, and API calls, types, live updates and voice in `lib`. Every page shows the same live ticket. The
+`components`, and API calls, types, live updates and voice in `lib`. Every page shows the same live cart. The
 Restaurants page can fill the cart, but only the chat places an order, so there is one path to a confirmation.
 
 ## Why the confirmation id lives in code
@@ -109,7 +109,7 @@ there. That is why Genie can say *why* there is no match.
 
 The simulator stores in the database when each order should move on. After a restart or a sleep, orders catch up with
 the right times. Every change is published to the user's open pages, which then reload the cart and orders. So a dish
-added by a friend or from Cursor also appears on the ticket.
+added by a friend or from Cursor also appears in the cart.
 
 ## Evals
 

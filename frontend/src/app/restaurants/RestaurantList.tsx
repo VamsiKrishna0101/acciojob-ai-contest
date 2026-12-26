@@ -1,27 +1,28 @@
 "use client";
 
-import { Plus, Search } from "lucide-react";
+import { ChevronRight, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { DishArt } from "@/components/DishArt";
-import { PageWithTicket } from "@/components/TicketPanel";
-import { VegMark } from "@/components/VegMark";
-import { api, errorText, rupees, toYou } from "@/lib/api";
+import { PageWithCart } from "@/components/CartPanel";
+import { DishCard } from "@/components/DishCard";
+import { DishPhoto } from "@/components/DishPhoto";
+import { Rating } from "@/components/Rating";
+import { api, errorText, toYou } from "@/lib/api";
 import { distinctDishes } from "@/lib/dishes";
 import { allergenWords, dietWord, type Profile, type SearchHit, type SearchResult } from "@/lib/types";
 import { useAddDish } from "@/lib/useAddDish";
-import { useTicket } from "@/lib/useTicket";
+import { useCart } from "@/lib/useCart";
 
-/** Each cuisine and the plate that stands for it. */
+/** Each cuisine and the dish that stands for it. */
 const CUISINES = [
-  ["South Indian", "Masala Dosa"],
-  ["North Indian", "Dal Makhani"],
-  ["Biryani", "Veg Dum Biryani"],
+  ["South Indian", "Idli Sambar"],
+  ["North Indian", "Paneer Butter Masala"],
+  ["Biryani", "Paneer Biryani"],
   ["Chinese", "Veg Hakka Noodles"],
-  ["Street Food", "Pani Puri"],
+  ["Street Food", "Bhel Puri"],
   ["Healthy", "Quinoa Salad"],
-  ["Desserts", "Gulab Jamun"],
+  ["Desserts", "Chocolate Brownie"],
   ["Seafood", "Prawn Curry"],
 ] as const;
 
@@ -38,15 +39,18 @@ const SORTS = [
   { label: "Fastest first", value: "eta" },
 ];
 const ALL_IN_CITY = "20";
-const PLATES = 4;
+const DISHES = 4;
+
+const chip =
+  "inline-flex min-h-10 items-center gap-2 rounded-full border border-edge bg-white font-medium whitespace-nowrap transition-colors hover:border-ink aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white";
 
 export function RestaurantList() {
-  const ticket = useTicket();
-  const { add, adding, messages } = useAddDish(ticket.setCart);
+  const cartState = useCart();
+  const { add, adding, messages } = useAddDish(cartState.setCart);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [result, setResult] = useState<SearchResult | null>(null);
   const [error, setError] = useState("");
-  /** What is cooking in this city for this user. No plate leads to an empty page. */
+  /** What is cooking in this city for this user. No cuisine leads to an empty page. */
   const [cuisines, setCuisines] = useState<string[]>([]);
 
   // The filters live in the address, so Back returns to the same list.
@@ -95,58 +99,55 @@ export function RestaurantList() {
   const hits = result?.noMatch ? result.noMatch.alternatives : (result?.restaurants ?? []);
 
   return (
-    <PageWithTicket ticket={ticket}>
-      <div className="mx-auto max-w-4xl px-4 py-7 sm:px-6">
-        <h1 className="text-5xl">{profile ? `Cooking now in ${profile.city}` : "Cooking now"}</h1>
+    <PageWithCart state={cartState}>
+      <div className="mx-auto max-w-5xl px-4 py-7 sm:px-8">
+        <h1 className="display text-[2.25rem] sm:text-[2.75rem]">
+          {profile ? `Open now in ${profile.city}` : "Open now"}
+        </h1>
         {profile && (
-          <p className="mt-2">
-            Only {dietWord(profile.diet)} dishes{avoided && ` without ${avoided}`}, from kitchens that are open.{" "}
-            <Link href="/profile" className="text-leaf underline underline-offset-4">
+          <p className="mt-1.5 text-muted">
+            Only {dietWord(profile.diet)} dishes{avoided && ` without ${avoided}`}.{" "}
+            <Link href="/profile" className="link-inline">
               Change this
             </Link>
           </p>
         )}
 
-        <label className="relative mt-5 block">
+        <label className="relative mt-6 block">
           <span className="sr-only">Search for a dish or a restaurant</span>
-          <Search size={19} aria-hidden className="absolute top-1/2 left-3.5 -translate-y-1/2 text-kokum-soft" />
+          <Search size={19} aria-hidden className="absolute top-1/2 left-4 -translate-y-1/2 text-muted" />
           <input
             type="search"
             value={text}
             maxLength={100}
             onChange={(event) => setText(event.target.value)}
-            placeholder="Dosa, biryani, Spice House 7"
-            className="field min-h-12 pl-11"
+            placeholder="Search dishes or restaurants"
+            className="field min-h-12 pl-11 text-base placeholder:text-muted"
           />
         </label>
 
         <ul
           aria-label="Cuisines"
-          className="-mx-4 mt-5 flex min-h-30 gap-1 overflow-x-auto px-4 pb-2 sm:mx-0 sm:gap-4 sm:px-0"
+          className="-mx-4 mt-4 flex min-h-13 [scrollbar-width:none] gap-2 overflow-x-auto px-4 py-1 sm:-mx-1 sm:flex-wrap sm:px-1"
         >
-          {CUISINES.filter(([cuisine]) => cuisines.includes(cuisine)).map(([cuisine, plate]) => {
+          {CUISINES.filter(([cuisine]) => cuisines.includes(cuisine)).map(([cuisine, dish]) => {
             const on = filters.get("cuisine") === cuisine;
             return (
               <li key={cuisine}>
                 <button
                   aria-pressed={on}
                   onClick={() => setFilter("cuisine", on ? null : cuisine)}
-                  className="group flex w-22 flex-col items-center gap-1.5 rounded-lg py-1.5"
+                  className={`${chip} min-h-11 py-1 pr-4 pl-1.5`}
                 >
-                  <DishArt
-                    name={plate}
-                    className="size-18 rounded-full transition-transform duration-200 group-hover:rotate-12 group-aria-pressed:ring-4 group-aria-pressed:ring-haldi"
-                  />
-                  <span className="text-[0.95rem] leading-tight whitespace-nowrap group-aria-pressed:font-semibold">
-                    {cuisine}
-                  </span>
+                  <DishPhoto name={dish} sizes="32px" className="size-8 rounded-full" />
+                  {cuisine}
                 </button>
               </li>
             );
           })}
         </ul>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-b border-line pb-5">
           {TOGGLES.map(({ label, name, value }) => {
             const on = filters.get(name) === value;
             return (
@@ -154,18 +155,18 @@ export function RestaurantList() {
                 key={label}
                 aria-pressed={on}
                 onClick={() => setFilter(name, on ? null : value)}
-                className="min-h-10 rounded-full border-[1.5px] border-steel-line bg-white px-4 pt-1 hover:border-kokum aria-pressed:border-leaf aria-pressed:bg-leaf aria-pressed:text-white"
+                className={`${chip} px-4`}
               >
                 {label}
               </button>
             );
           })}
-          <label className="ml-auto">
+          <label className="sm:ml-auto">
             <span className="sr-only">Sort by</span>
             <select
               value={filters.get("sortBy") ?? "rating"}
               onChange={(event) => setFilter("sortBy", event.target.value)}
-              className="field w-auto"
+              className="field min-h-10 w-auto border-edge py-1 font-medium"
             >
               {SORTS.map(({ label, value }) => (
                 <option key={value} value={value}>
@@ -177,35 +178,31 @@ export function RestaurantList() {
         </div>
 
         {error && (
-          <p role="alert" className="mt-6 rounded-lg bg-mirchi-soft p-3 text-mirchi">
+          <p role="alert" className="mt-6 rounded-xl bg-bad-soft p-4 text-bad">
             {error}
           </p>
         )}
-        {!result && !error && (
-          <p role="status" className="mt-8">
-            Looking into the kitchens
-          </p>
-        )}
+        {!result && !error && <Loading />}
         {result?.noMatch && (
-          <div role="status" className="mt-6 rounded-lg bg-haldi-soft p-4">
+          <div role="status" className="mt-6 rounded-xl bg-warn-soft p-4">
             <p className="font-semibold">{toYou(result.noMatch.reason)}</p>
-            {hits.length > 0 && <p>These come closest and are safe for you:</p>}
+            {hits.length > 0 && <p>These come closest and are safe for you.</p>}
           </div>
         )}
 
-        <div className="mt-7 space-y-9">
+        <div className="divide-y divide-line">
           {hits.map((hit) => (
-            <Counter key={hit.id} hit={hit} adding={adding} onAdd={add} />
+            <RestaurantRow key={hit.id} hit={hit} adding={adding} onAdd={add} />
           ))}
         </div>
       </div>
       {messages}
-    </PageWithTicket>
+    </PageWithCart>
   );
 }
 
-/** One restaurant, as plates standing on its steel counter. */
-function Counter({
+/** One restaurant with its best dishes for this user. */
+function RestaurantRow({
   hit,
   adding,
   onAdd,
@@ -215,46 +212,68 @@ function Counter({
   onAdd: (dish: { id: string; name: string }) => void;
 }) {
   return (
-    <section aria-label={hit.name}>
-      <div className="flex flex-wrap items-baseline gap-x-4">
-        <h2 className="text-[1.9rem]">
-          <Link href={`/restaurants/${hit.id}`} className="hover:underline hover:decoration-2 hover:underline-offset-4">
-            {hit.name}
-          </Link>
-        </h2>
-        <p className="text-kokum-soft">
-          {hit.cuisine}, rated {hit.rating}, from {hit.etaMinutes} min
-        </p>
-        <Link href={`/restaurants/${hit.id}`} className="ml-auto text-leaf underline underline-offset-4">
+    <section aria-label={hit.name} className="py-7">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="display text-[1.75rem]">
+            <Link href={`/restaurants/${hit.id}`} className="hover:text-brand">
+              {hit.name}
+            </Link>
+          </h2>
+          <p className="mt-1 flex flex-wrap items-center gap-x-4 text-muted">
+            <Rating value={hit.rating} />
+            <span>{hit.cuisine}</span>
+            <span>From {hit.etaMinutes} min</span>
+          </p>
+        </div>
+        <Link href={`/restaurants/${hit.id}`} className="link inline-flex shrink-0 items-center gap-0.5">
           Full menu<span className="sr-only"> of {hit.name}</span>
+          <ChevronRight size={16} aria-hidden />
         </Link>
       </div>
-      <ul className="-mx-4 mt-2 flex gap-3 overflow-x-auto border-b-4 border-steel-line px-4 pb-4 sm:mx-0 sm:grid sm:grid-cols-4 sm:px-0">
+      <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
         {distinctDishes(hit.dishes)
-          .slice(0, PLATES)
+          .slice(0, DISHES)
           .map((dish) => (
-            <li key={dish.id} className="flex w-38 shrink-0 flex-col sm:w-auto">
-              <span className="relative w-fit">
-                <DishArt name={dish.name} className="size-30" />
-                <button
-                  aria-label={`Add ${dish.name} from ${hit.name}`}
-                  disabled={adding === dish.id}
-                  onClick={() => onAdd(dish)}
-                  className="btn btn-main absolute right-0 bottom-0 size-11 rounded-full p-0"
-                >
-                  <Plus size={22} aria-hidden />
-                </button>
-              </span>
-              <span className="mt-2 flex items-start gap-1.5 leading-snug">
-                <span className="mt-0.5">
-                  <VegMark type={dish.vegType} />
-                </span>
-                {dish.name}
-              </span>
-              <span className="mt-auto pt-0.5 font-sign text-xl font-semibold tabular-nums">{rupees(dish.price)}</span>
+            <li key={dish.id}>
+              <DishCard
+                name={dish.name}
+                price={dish.price}
+                vegType={dish.vegType}
+                action={
+                  <button
+                    aria-label={`Add ${dish.name} from ${hit.name}`}
+                    disabled={adding === dish.id}
+                    onClick={() => onAdd(dish)}
+                    className="absolute right-2 bottom-2 flex size-11 items-center justify-center rounded-xl bg-white text-brand shadow-float transition-colors hover:bg-brand hover:text-white"
+                  >
+                    <Plus size={22} aria-hidden />
+                  </button>
+                }
+              />
             </li>
           ))}
       </ul>
     </section>
+  );
+}
+
+function Loading() {
+  return (
+    <div className="mt-7 space-y-10">
+      <p role="status" className="sr-only">
+        Finding what is open
+      </p>
+      {[1, 2, 3].map((row) => (
+        <div key={row}>
+          <div className="skeleton h-6 w-48" />
+          <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {[1, 2, 3, 4].map((card) => (
+              <div key={card} className="skeleton aspect-4/3" />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }

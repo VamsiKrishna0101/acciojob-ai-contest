@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { Check, Copy } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { api, errorText } from "@/lib/api";
 
 export function ConnectApp({ url }: { url: string }) {
@@ -17,10 +18,11 @@ export function ConnectApp({ url }: { url: string }) {
   }
 
   return (
-    <div className="mt-8 space-y-8">
-      <section>
-        <h2 className="text-3xl">Get your access token</h2>
-        <p className="mt-1">Anyone with this token can order as you, so treat it like a password. It is shown once.</p>
+    <ol className="min-w-0 space-y-9">
+      <Step number={1} title="Get your access token">
+        <p className="text-muted">
+          Anyone with this token can order as you, so treat it like a password. It is shown once.
+        </p>
         {token ? (
           <Snippet label="Access token" text={token} />
         ) : (
@@ -29,49 +31,75 @@ export function ConnectApp({ url }: { url: string }) {
           </button>
         )}
         {error && (
-          <p role="alert" className="mt-2 text-mirchi">
+          <p role="alert" className="mt-2 text-bad">
             {error}
           </p>
         )}
-      </section>
-      <section>
-        <h2 className="text-3xl">Claude Code</h2>
-        <p className="mt-1">Run this in a terminal.</p>
+      </Step>
+      <Step number={2} title="Add Twiggy to your app">
+        <h3 className="mt-3">Claude Code</h3>
+        <p className="text-muted">Run this in a terminal.</p>
         <Snippet
           label="Claude Code command"
           text={`claude mcp add --transport http twiggy ${url} --header "Authorization: Bearer ${shown}"`}
         />
-      </section>
-      <section>
-        <h2 className="text-3xl">Cursor</h2>
-        <p className="mt-1">
-          Put this in <strong>.cursor/mcp.json</strong>.
+        <h3 className="mt-6">Cursor</h3>
+        <p className="text-muted">
+          Put this in <code className="font-semibold text-ink">.cursor/mcp.json</code>.
         </p>
         <Snippet
           label="Cursor settings"
-          text={JSON.stringify({ mcpServers: { twiggy: { url, headers: { Authorization: `Bearer ${shown}` } } } }, null, 2)}
+          text={JSON.stringify(
+            { mcpServers: { twiggy: { url, headers: { Authorization: `Bearer ${shown}` } } } },
+            null,
+            2,
+          )}
         />
-      </section>
-      <p>Then ask: “Find me a spicy dinner under ₹300 on Twiggy.”</p>
-    </div>
+      </Step>
+      <Step number={3} title="Ask for food">
+        <p className="text-muted">For example: “Find me a spicy dinner under ₹300 on Twiggy.”</p>
+      </Step>
+    </ol>
+  );
+}
+
+function Step({ number, title, children }: { number: number; title: string; children: ReactNode }) {
+  return (
+    <li className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-4">
+      <span
+        aria-hidden
+        className="flex size-8 items-center justify-center rounded-full bg-brand-soft font-semibold text-brand-dark"
+      >
+        {number}
+      </span>
+      <div>
+        <h2 className="pt-0.5 text-lg">{title}</h2>
+        {children}
+      </div>
+    </li>
   );
 }
 
 function Snippet({ label, text }: { label: string; text: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="mt-3 rounded-lg bg-kokum p-4 text-white">
-      <pre aria-label={label} role="region" tabIndex={0} className="overflow-x-auto text-sm leading-relaxed">
+    <div className="mt-3 flex items-start gap-3 rounded-xl bg-ink p-2 pl-4 text-white">
+      <pre
+        aria-label={label}
+        role="region"
+        tabIndex={0}
+        className="min-w-0 flex-1 overflow-x-auto py-2.5 text-[0.8125rem] leading-relaxed focus-visible:outline-white"
+      >
         {text}
       </pre>
       <button
-        className="btn btn-main mt-3"
+        className="btn min-h-10 shrink-0 bg-white/12 px-3 text-[0.8125rem] hover:bg-white/22 focus-visible:outline-white"
         onClick={async () => {
           await navigator.clipboard.writeText(text);
           setCopied(true);
         }}
       >
-        {copied ? "Copied" : "Copy"}
+        {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />} {copied ? "Copied" : "Copy"}
       </button>
     </div>
   );

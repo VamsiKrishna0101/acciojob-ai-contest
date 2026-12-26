@@ -34,14 +34,28 @@ export function LoginForm() {
   }
 
   return (
-    <div className="w-full max-w-md">
-      <h2 className="text-4xl">{isNew ? "Create your account" : "Log in"}</h2>
-      <form onSubmit={submit} className="mt-5 space-y-4">
-        <label className="block">
+    <>
+      {!isNew && (
+        <div className="mt-8">
+          <button
+            className="btn btn-main min-h-12 w-full"
+            disabled={busy}
+            onClick={() => enter("/eval/token", DEMO_PROFILE)}
+          >
+            Try it without an account
+          </button>
+          <p className="mt-2 text-[0.8125rem] text-muted">
+            You get a test user in Bengaluru: vegetarian, no peanuts, ₹500 budget.
+          </p>
+        </div>
+      )}
+      <h2 className="mt-8 border-t border-line pt-7 text-lg">{isNew ? "Create your account" : "Log in"}</h2>
+      <form onSubmit={submit} className="mt-4 space-y-4">
+        <label className="block font-medium">
           Email
-          <input name="email" type="email" required autoComplete="email" className="field mt-1" />
+          <input name="email" type="email" required autoComplete="email" className="field mt-1.5 font-normal" />
         </label>
-        <label className="block">
+        <label className="block font-medium">
           Password
           <input
             name="password"
@@ -49,40 +63,32 @@ export function LoginForm() {
             required
             minLength={isNew ? 8 : undefined}
             autoComplete={isNew ? "new-password" : "current-password"}
-            className="field mt-1"
+            className="field mt-1.5 font-normal"
           />
-          {isNew && <span className="text-sm text-kokum-soft">At least 8 characters</span>}
+          {isNew && <span className="text-[0.8125rem] font-normal text-muted">At least 8 characters</span>}
         </label>
         {isNew && <ProfileFields />}
         {error && (
-          <p role="alert" className="rounded-md bg-mirchi-soft px-3 py-2 text-mirchi">
+          <p role="alert" className="rounded-lg bg-bad-soft px-3 py-2.5 text-bad">
             {error}
           </p>
         )}
-        <button className="btn btn-main w-full" disabled={busy}>
+        <button className={`btn min-h-12 w-full ${isNew ? "btn-main" : "btn-plain"}`} disabled={busy}>
           {isNew ? "Create account" : "Log in"}
         </button>
       </form>
-      <p className="mt-4">
+      <p className="mt-5 text-muted">
         {isNew ? "Already have an account? " : "New here? "}
         <button
           onClick={() => {
             setIsNew(!isNew);
             setError("");
           }}
-          className="text-leaf underline underline-offset-4"
+          className="link-inline font-medium"
         >
           {isNew ? "Log in" : "Create an account"}
         </button>
       </p>
-      <div className="mt-6 border-t-[1.5px] border-steel-line pt-6">
-        <button className="btn btn-plain w-full" disabled={busy} onClick={() => enter("/eval/token", DEMO_PROFILE)}>
-          Try it without an account
-        </button>
-        <p className="mt-2 text-sm text-kokum-soft">
-          You get a test user in Bengaluru: vegetarian, no peanuts, ₹500 budget. No real food or money is involved.
-        </p>
-      </div>
-    </div>
+    </>
   );
 }

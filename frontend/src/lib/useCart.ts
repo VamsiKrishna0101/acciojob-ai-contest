@@ -17,10 +17,10 @@ const EMPTY_CART: Cart = {
   needsSecondConfirmation: false,
 };
 
-export type TicketState = ReturnType<typeof useTicket>;
+export type CartState = ReturnType<typeof useCart>;
 
 /** The cart and the orders, kept up to date wherever they are changed. */
-export function useTicket(start?: { cart: Cart; orders: Order[] }, onEvent?: (event: LiveEvent) => void) {
+export function useCart(start?: { cart: Cart; orders: Order[] }, onEvent?: (event: LiveEvent) => void) {
   const [cart, setCart] = useState(start?.cart ?? EMPTY_CART);
   const [orders, setOrders] = useState(start?.orders ?? []);
   const [ready, setReady] = useState(Boolean(start));

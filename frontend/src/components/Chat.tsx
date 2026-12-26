@@ -2,10 +2,10 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
-import { ArrowDown, MessageSquarePlus } from "lucide-react";
+import { ArrowDown, SquarePen } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { api, errorText, rupees } from "@/lib/api";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { api, errorText } from "@/lib/api";
 import { takeForGenie } from "@/lib/handoff";
 import {
   allergenWords,
@@ -22,15 +22,16 @@ import {
   type SearchResult,
   type Suggestions,
 } from "@/lib/types";
-import { useTicket } from "@/lib/useTicket";
+import { useCart } from "@/lib/useCart";
 import { useVoice, type VoiceLanguage } from "@/lib/useVoice";
 import { distinctDishes } from "@/lib/dishes";
+import { CartButton, CartPanel } from "./CartPanel";
 import { Composer } from "./Composer";
 import { ConfirmCard } from "./ConfirmCard";
-import { DishArt } from "./DishArt";
+import { DishCard } from "./DishCard";
 import { DishPicks } from "./DishPicks";
+import { LogoMark } from "./Logo";
 import { OrderTracker, STATUS_NEWS } from "./OrderTracker";
-import { TicketButton, TicketPanel } from "./TicketPanel";
 import { ToolTrace } from "./ToolTrace";
 
 interface Conversation {
@@ -81,11 +82,13 @@ export function Chat() {
   useEffect(() => void load(), [load]);
 
   async function startNewChat() {
-    const [conversation, suggestions] = await Promise.all([
-      api<Conversation>("/chat/new", { method: "POST" }),
-      api<Suggestions>("/chat/suggestions"),
-    ]);
-    setStart((old) => old && { ...old, ...conversation, suggestions });
+    setStart(null); // Nothing can be typed into the old chat while the new one opens.
+    try {
+      await api("/chat/new", { method: "POST" });
+    } catch (cause) {
+      return setError(errorText(cause));
+    }
+    await load();
   }
 
   if (!start) {
@@ -99,7 +102,18 @@ export function Chat() {
             </button>
           </>
         ) : (
-          <p role="status">Opening your chat</p>
+          <div className="w-full max-w-3xl flex-1 space-y-6 pt-[9vh]">
+            <p role="status" className="sr-only">
+              Opening your chat
+            </p>
+            <div className="skeleton h-12 w-2/3" />
+            <div className="skeleton h-16" />
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              {[1, 2, 3, 4].map((card) => (
+                <div key={card} className="skeleton aspect-4/3" />
+              ))}
+            </div>
+          </div>
         )}
       </main>
     );
@@ -114,13 +128,13 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
   const [language, setLanguage] = useState<VoiceLanguage>("en-IN");
   const [speaking, setSpeaking] = useState(false);
   const lastMessageId = useRef<string | undefined>(undefined);
-  const ticket = useTicket(start, (event) => {
+  const cartState = useCart(start, (event) => {
     const text = event.type === "order" && STATUS_NEWS[event.status as Order["status"]];
     if (text) setNews((old) => [...old, { id: crypto.randomUUID(), after: lastMessageId.current ?? "", text }]);
   });
-  const { cart, orders, refresh } = ticket;
+  const { cart, orders, refresh } = cartState;
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const ticketSheet = useRef<HTMLDialogElement>(null);
+  const cartSheet = useRef<HTMLDialogElement>(null);
 
   const [transport] = useState(
     () =>
@@ -208,36 +222,58 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
     lastMessage?.role === "assistant" &&
     !lastCalls.some((call) => call.name === "add_to_cart" && !call.output?.error);
 
+  // The input moves down after the first message. On a laptop the user can keep typing.
+  useEffect(() => {
+    if (hasMessages && window.matchMedia("(hover: hover)").matches) inputRef.current?.focus();
+  }, [hasMessages]);
+
+  const composer = (
+    <Composer
+      inputRef={inputRef}
+      value={draft}
+      onValue={setDraft}
+      onSend={() => send(draft)}
+      busy={busy}
+      voice={voice}
+      language={language}
+      onLanguage={setLanguage}
+      speaking={speaking}
+      onSpeaking={(on) => {
+        setSpeaking(on);
+        if (!on) voice.hush();
+      }}
+    />
+  );
+
   return (
     <div className="flex min-h-0 flex-1">
       <main className="relative flex min-w-0 flex-1 flex-col">
+        {hasMessages && (
+          <header className="flex h-14 shrink-0 items-center justify-between border-b border-line px-4 sm:px-6">
+            <h1 className="text-base">Chat with Genie</h1>
+            <button onClick={onNewChat} disabled={busy} className="btn btn-plain min-h-9 px-3 text-[0.875rem]">
+              <SquarePen size={16} aria-hidden /> New chat
+            </button>
+          </header>
+        )}
         <div
           ref={scroller}
           onScroll={({ currentTarget: el }) => setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 80)}
           className="flex-1 overflow-y-auto"
         >
-          <div ref={content} className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
-            {!hasMessages ? (
-              <Welcome suggestions={suggestions} profile={profile} popular={start.popular} onPick={send} />
-            ) : (
-              <>
-                <h1 className="sr-only">Chat with Genie</h1>
-                <button
-                  onClick={onNewChat}
-                  disabled={busy}
-                  className="mb-5 flex items-center gap-1.5 text-[0.95rem] text-kokum-soft hover:text-kokum"
-                >
-                  <MessageSquarePlus size={17} aria-hidden /> New chat
-                </button>
-              </>
+          <div ref={content} className={`mx-auto w-full px-4 py-7 sm:px-6 ${hasMessages ? "max-w-3xl" : "max-w-4xl"}`}>
+            {!hasMessages && (
+              <Welcome suggestions={suggestions} profile={profile} popular={start.popular} onPick={send}>
+                {composer}
+              </Welcome>
             )}
 
-            <div className="space-y-6">
+            <div className="space-y-7">
               <News items={news.filter((item) => item.after === "")} />
               {messages.map((message) => (
                 <div key={message.id}>
                   {message.role === "user" ? (
-                    <p className="ml-auto w-fit max-w-[85%] rounded-xl rounded-br-sm bg-leaf px-4 pt-2.5 pb-2 whitespace-pre-wrap text-white">
+                    <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-ink px-4 py-2.5 whitespace-pre-wrap text-white">
                       {textOf(message)}
                     </p>
                   ) : (
@@ -248,8 +284,8 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
               ))}
 
               {status === "submitted" && (
-                <p role="status" className="text-kokum-soft">
-                  Genie is thinking
+                <p role="status" className="flex items-center gap-3 text-muted">
+                  <LogoMark /> <span className="animate-pulse">Genie is thinking</span>
                 </p>
               )}
               {preview && !previewIsStale && (
@@ -261,18 +297,21 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
                 />
               )}
               {previewIsStale && cart.items.length > 0 && (
-                <div className="rounded-lg bg-haldi-soft p-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-warn-soft p-4 sm:ml-11">
                   <p>Your cart changed after this preview, so it needs another look.</p>
-                  <button className="btn btn-main mt-2" onClick={() => send(askForPreview(cart))}>
+                  <button className="btn btn-main" onClick={() => send(askForPreview(cart))}>
                     Review again
                   </button>
                 </div>
               )}
               {canPick && !preview && <DishPicks calls={lastCalls} onPick={send} />}
               {error && (
-                <div role="alert" className="rounded-lg bg-mirchi-soft p-3 text-mirchi">
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-bad-soft p-4 text-bad sm:ml-11"
+                >
                   <p>{readError(error)}</p>
-                  <button className="btn btn-plain mt-2" onClick={retry}>
+                  <button className="btn btn-plain" onClick={retry}>
                     Try again
                   </button>
                 </div>
@@ -285,31 +324,19 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
           <button
             aria-label="Go to the latest message"
             onClick={toBottom}
-            className="absolute bottom-32 left-1/2 flex size-10 -translate-x-1/2 items-center justify-center rounded-full bg-kokum text-white"
+            className="absolute bottom-32 left-1/2 flex size-11 -translate-x-1/2 items-center justify-center rounded-full border border-line bg-white text-brand shadow-float"
           >
             <ArrowDown size={20} aria-hidden />
           </button>
         )}
 
-        <TicketButton ticket={ticket} sheet={ticketSheet} />
-        <Composer
-          inputRef={inputRef}
-          value={draft}
-          onValue={setDraft}
-          onSend={() => send(draft)}
-          busy={busy}
-          voice={voice}
-          language={language}
-          onLanguage={setLanguage}
-          speaking={speaking}
-          onSpeaking={(on) => {
-            setSpeaking(on);
-            if (!on) voice.hush();
-          }}
-        />
+        <div className="mx-auto flex w-full max-w-3xl flex-col">
+          <CartButton state={cartState} sheet={cartSheet} />
+          {hasMessages && <div className="px-4 pb-2 sm:px-6">{composer}</div>}
+        </div>
       </main>
 
-      <TicketPanel ticket={ticket} busy={busy} onSay={send} sheet={ticketSheet} />
+      <CartPanel state={cartState} busy={busy} onSay={send} sheet={cartSheet} />
     </div>
   );
 }
@@ -319,17 +346,21 @@ function Reply({ message, orders }: { message: ChatMessage; orders: Order[] }) {
   const orderId = calls.findLast((call) => call.name === "place_order" && call.output?.order_id)?.output.order_id;
   const order = orders.find((item) => item.id === orderId);
   return (
-    <div className="max-w-[42rem]">
-      <ToolTrace calls={calls} />
-      <div className="text-[1.08rem] whitespace-pre-wrap">{textOf(message).replaceAll("**", "")}</div>
-      {order && (
-        <section
-          aria-label="Live order"
-          className="mt-3 rounded-lg border-[1.5px] border-steel-line bg-white px-2 py-4 sm:px-4"
-        >
-          <OrderTracker order={order} />
-        </section>
-      )}
+    <div className="flex gap-3">
+      <span className="hidden sm:block">
+        <LogoMark />
+      </span>
+      <div className="min-w-0 flex-1 pt-1">
+        <ToolTrace calls={calls} />
+        <div className="max-w-[42rem] text-base leading-relaxed whitespace-pre-wrap">
+          {textOf(message).replaceAll("**", "")}
+        </div>
+        {order && (
+          <section aria-label="Live order" className="mt-4 rounded-2xl border border-line p-5">
+            <OrderTracker order={order} />
+          </section>
+        )}
+      </div>
     </div>
   );
 }
@@ -337,7 +368,11 @@ function Reply({ message, orders }: { message: ChatMessage; orders: Order[] }) {
 /** Order progress, pushed into the chat as it happens. */
 function News({ items }: { items: NewsItem[] }) {
   return items.map((item) => (
-    <p key={item.id} role="status" className="mt-3 w-fit rounded-md bg-leaf-soft px-3 pt-1.5 pb-1 text-leaf-dark">
+    <p
+      key={item.id}
+      role="status"
+      className="mt-3 w-fit rounded-lg bg-good-soft px-3 py-2 font-medium text-good sm:ml-11"
+    >
       {item.text}
     </p>
   ));
@@ -356,51 +391,52 @@ function Welcome({
   profile,
   popular,
   onPick,
+  children,
 }: {
   suggestions: Suggestions;
   profile: Profile;
   popular: PopularDish[];
   onPick: (text: string) => void;
+  /** The message box. */
+  children: ReactNode;
 }) {
   const avoided = allergenWords(profile.allergens);
   return (
-    <section className="pt-[4vh]">
-      <h1 className="max-w-xl text-5xl sm:text-6xl">{suggestions.greeting}</h1>
-      <p className="mt-3 max-w-lg text-lg">
+    <section className="sm:pt-[5vh]">
+      <h1 className="display text-[2.75rem] sm:text-[4rem]">{suggestions.greeting}</h1>
+      <p className="mt-3 text-base text-muted">
         Genie shows you {dietWord(profile.diet)} dishes {avoided && `without ${avoided} `}
         that deliver in {profile.city}.{" "}
-        <Link href="/profile" className="text-leaf underline underline-offset-4">
+        <Link href="/profile" className="link-inline">
           Change this
         </Link>
       </p>
-      <ul className="mt-7 flex flex-wrap gap-2.5">
+      <div className="mt-7">{children}</div>
+      <ul className="mt-3 flex flex-wrap gap-2">
         {suggestions.chips.map((chip) => (
           <li key={chip.label}>
-            <button onClick={() => onPick(chip.prompt)} className="btn btn-plain">
+            <button onClick={() => onPick(chip.prompt)} className="btn btn-plain min-h-10 px-4 font-medium">
               {chip.label}
             </button>
           </li>
         ))}
       </ul>
-      <p className="mt-5 text-kokum-soft">Or say it your way: “kuch teekha khana hai, 300 ke andar”</p>
       {popular.length > 0 && (
         <>
-          <h2 className="mt-9 text-2xl">Top rated near you</h2>
-          <ul className="-mx-4 mt-3 flex gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-4 sm:px-0">
+          <div className="mt-10 flex items-baseline justify-between gap-4">
+            <h2 className="display text-2xl">Top rated near you</h2>
+            <Link href="/restaurants" className="link">
+              See everything
+            </Link>
+          </div>
+          <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
             {popular.map((dish) => (
-              <li key={dish.id} className="w-34 shrink-0 sm:w-auto">
+              <li key={dish.id}>
                 <button
                   onClick={() => onPick(`I'd like the ${dish.name} from ${dish.restaurantName}`)}
-                  className="group block w-full rounded-lg text-left"
+                  className="group block w-full rounded-xl text-left"
                 >
-                  <DishArt
-                    name={dish.name}
-                    className="w-full max-w-36 transition-transform duration-200 group-hover:rotate-12"
-                  />
-                  <span className="mt-2 block leading-snug font-semibold">{dish.name}</span>
-                  <span className="block text-[0.95rem] text-kokum-soft">
-                    {rupees(dish.price)}, {dish.restaurantName}
-                  </span>
+                  <DishCard name={dish.name} price={dish.price} vegType={dish.vegType} detail={dish.restaurantName} />
                 </button>
               </li>
             ))}

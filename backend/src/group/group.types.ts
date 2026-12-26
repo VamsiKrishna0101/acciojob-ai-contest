@@ -27,7 +27,7 @@ export interface GroupView {
   hostAllergens: string[];
   /** Null until the host has picked a restaurant by adding a first dish. */
   restaurant: { id: string; name: string; cuisine: string } | null;
-  dishes: Pick<Menu["dishes"][number], "id" | "name" | "price" | "vegType" | "spiceLevel" | "allergens">[];
+  dishes: Pick<Menu["dishes"][number], "id" | "name" | "price" | "vegType" | "spiceLevel" | "rating" | "allergens">[];
   cart: Pick<CartView, "items" | "total" | "maxTotal">;
   additions: GuestAddition[];
 }

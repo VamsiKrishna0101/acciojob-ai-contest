@@ -1,4 +1,4 @@
-import { Check, LoaderCircle, ShieldAlert } from "lucide-react";
+import { Check, ChevronRight, LoaderCircle, ShieldAlert } from "lucide-react";
 import { rupees, toYou } from "@/lib/api";
 import type { ToolCall } from "@/lib/types";
 
@@ -6,22 +6,31 @@ import type { ToolCall } from "@/lib/types";
 export function ToolTrace({ calls }: { calls: ToolCall[] }) {
   if (calls.length === 0) return null;
   return (
-    <ol aria-label="What Genie did" className="mb-2 space-y-0.5 text-[0.92rem] text-kokum-soft">
-      {calls.map((call) => {
+    <ol aria-label="What Genie did" className="mb-3 text-[0.875rem] text-muted">
+      {calls.map((call, index) => {
         const refused = Boolean(call.output?.error);
         const Icon = call.running ? LoaderCircle : refused ? ShieldAlert : Check;
         return (
-          <li key={call.id}>
+          <li key={call.id} className="relative pb-1">
+            {/* The line to the next step. */}
+            {index < calls.length - 1 && (
+              <span aria-hidden className="absolute top-6 bottom-0 left-[0.5625rem] w-px bg-line" />
+            )}
             <details className="group">
-              <summary className="flex list-none items-start gap-2 rounded py-0.5 hover:text-kokum [&::-webkit-details-marker]:hidden">
-                <Icon
-                  size={16}
+              <summary className="flex list-none items-start gap-2.5 rounded py-0.5 hover:text-ink [&::-webkit-details-marker]:hidden">
+                <span
+                  className={`mt-0.5 flex size-[1.1875rem] shrink-0 items-center justify-center rounded-full ${call.running ? "text-brand" : refused ? "bg-bad-soft text-bad" : "bg-good-soft text-good"}`}
+                >
+                  <Icon size={12} aria-hidden strokeWidth={3} className={call.running ? "animate-spin" : ""} />
+                </span>
+                <span className={refused ? "text-bad" : ""}>{toYou(describe(call))}</span>
+                <ChevronRight
+                  size={15}
                   aria-hidden
-                  className={`mt-1 shrink-0 ${call.running ? "animate-spin" : refused ? "text-mirchi" : "text-leaf"}`}
+                  className="mt-1 shrink-0 opacity-0 transition-transform group-open:rotate-90 group-open:opacity-100 group-hover:opacity-100"
                 />
-                <span className={refused ? "text-mirchi" : ""}>{toYou(describe(call))}</span>
               </summary>
-              <pre className="my-1 ml-6 max-h-64 overflow-auto rounded-md bg-white p-3 text-xs leading-relaxed whitespace-pre-wrap text-kokum">
+              <pre className="my-1.5 ml-7 max-h-64 overflow-auto rounded-lg bg-page p-3 text-xs leading-relaxed whitespace-pre-wrap text-ink">
                 {`${call.name} ${JSON.stringify(call.input, null, 2)}\n\n${JSON.stringify(call.output, null, 2) ?? "Running"}`}
               </pre>
             </details>

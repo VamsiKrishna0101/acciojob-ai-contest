@@ -84,7 +84,7 @@ export async function chat(userId: string, token: string, { conversationId, mess
         };
       }
     },
-    onError: () => "Genie lost its connection. Your ticket shows what was done so far. Please try again.",
+    onError: () => "Genie lost its connection. Your cart shows what was done so far. Please try again.",
     onEnd: async ({ responseMessage }) => {
       await close();
       if (responseMessage.parts.length > 0) {

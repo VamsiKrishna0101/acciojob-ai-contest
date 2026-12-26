@@ -12,3 +12,20 @@ export function distinctDishes<T extends { name: string }>(dishes: T[]): T[] {
     return seen.has(base) ? false : seen.add(base);
   });
 }
+
+/** A dish and its sizes. */
+export type MenuEntry<T> = [name: string, sizes: T[]];
+
+/**
+ * One entry for each dish, with its sizes from the cheapest to the most expensive.
+ * Some kitchens list the same dish and size twice: the better rated one is shown.
+ */
+export function groupBySize<T extends { name: string; price: number; rating: number }>(dishes: T[]): MenuEntry<T>[] {
+  const byName = new Map<string, T>();
+  for (const dish of dishes.toSorted((a, b) => a.rating - b.rating)) {
+    const { base, size } = splitSize(dish.name);
+    byName.set(`${base}, ${size}`, dish);
+  }
+  const sorted = [...byName.values()].sort((a, b) => a.price - b.price);
+  return [...Map.groupBy(sorted, (dish) => splitSize(dish.name).base)];
+}
