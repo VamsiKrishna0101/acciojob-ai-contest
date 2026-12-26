@@ -4,7 +4,7 @@ import { etaMinutes } from "../catalog/eta.js";
 import { db, type DbClient } from "../db/client.js";
 import { publish } from "../events/events.js";
 import { AppError } from "../middleware/errors.js";
-import { checkCart } from "../policy/policy.service.js";
+import { checkCart, rupees } from "../policy/policy.service.js";
 import type { Violation } from "../policy/policy.types.js";
 import { getProfile } from "../profile/profile.service.js";
 import * as cartRepository from "./cart.repository.js";
@@ -166,7 +166,7 @@ export function toLines(items: CartState["items"]): CartView["items"] {
 }
 
 export function budgetWarnings({ decision }: CartState, budget: number | null): string[] {
-  return decision.overBudget
-    ? [`The total ₹${decision.total} is over the user's usual budget of ₹${budget}.`]
+  return decision.overBudget && budget
+    ? [`The total ${rupees(decision.total)} is over the user's usual budget of ${rupees(budget)}.`]
     : [];
 }

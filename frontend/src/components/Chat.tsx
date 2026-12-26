@@ -173,9 +173,13 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
     const element = scroller.current;
     if (element) element.scrollTop = element.scrollHeight;
   }, []);
+  const content = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (atBottom) toBottom();
-  }, [messages, news, status, atBottom, toBottom]);
+    if (!atBottom || !content.current) return;
+    const observer = new ResizeObserver(toBottom);
+    observer.observe(content.current);
+    return () => observer.disconnect();
+  }, [atBottom, toBottom]);
 
   const preview = busy ? null : pendingPreview(lastMessage);
   const previewIsStale = preview && preview.total !== cart.total;
@@ -219,7 +223,7 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
           onScroll={({ currentTarget: el }) => setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 80)}
           className="flex-1 overflow-y-auto"
         >
-          <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
+          <div ref={content} className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
             {messages.length === 0 ? (
               <Welcome suggestions={suggestions} profile={profile} onPick={send} />
             ) : (
@@ -303,7 +307,7 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
         >
           <ReceiptText size={18} aria-hidden />
           <span className="flex-1">
-            {count > 0 ? `${count} ${count === 1 ? "dish" : "dishes"} on your ticket` : activeOrder ? "Your order is on its way" : "Your ticket is empty"}
+            {count > 0 ? `${count} ${count === 1 ? "dish" : "dishes"} on your ticket` : activeOrder ? `Your order from ${activeOrder.restaurant.name}` : "Your ticket is empty"}
           </span>
           {count > 0 && <span className="font-sign text-xl font-semibold">{rupees(cart.total)}</span>}
         </button>

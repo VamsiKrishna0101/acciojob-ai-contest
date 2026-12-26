@@ -16,6 +16,9 @@ import {
 /** Orders above this many rupees need a second confirmation. */
 export const HIGH_VALUE_LIMIT = 2000;
 
+/** 10290 becomes "₹10,290". */
+export const rupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
+
 const ALLERGEN_ALIASES: Record<string, readonly Allergen[]> = {
   milk: ["dairy"],
   lactose: ["dairy"],
@@ -143,7 +146,7 @@ export function checkCart(
   if (context.maxTotal != null && total > context.maxTotal) {
     violations.push({
       code: "OVER_MAX_TOTAL",
-      message: `The total ₹${total} is over the ₹${context.maxTotal} limit for this order.`,
+      message: `The total ${rupees(total)} is over the ${rupees(context.maxTotal)} limit for this order.`,
     });
   }
 

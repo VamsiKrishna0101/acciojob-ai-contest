@@ -1,0 +1,143 @@
+# Architecture
+
+Three parts, one set of rules:
+
+```mermaid
+flowchart LR
+  subgraph Web["frontend (Next.js)"]
+    UI["Chat, ticket, order tracker"] --> Proxy["/api proxy<br/>adds the token from the cookie"]
+  end
+  Friend["Friend with a group link"] --> Proxy
+  Client["Claude Code, Cursor,<br/>MCP Inspector"] -->|"bearer token"| MCP
+
+  subgraph Backend["backend (Express)"]
+    Agent["agent: Genie"] --> Gate["agent.gate<br/>what may run this turn"]
+    Gate -->|"MCP client,<br/>user's own token"| MCP["mcp: 8 tools at /mcp"]
+    REST["REST routes"] --> Services
+    MCP --> Services["cart, orders, catalog,<br/>group services"]
+    Services --> Policy["policy: guardrails<br/>(pure functions)"]
+    Services --> Events["events: live updates (SSE)"]
+    Sim["order simulator"] --> Events
+  end
+
+  Proxy --> REST
+  Proxy --> Agent
+  Agent --> LLM["LLM<br/>(any OpenAI-compatible API)"]
+  Services --> DB[("Postgres")]
+  Sim --> DB
+```
+
+Genie has no private way into the system. It is an MCP client of our own server, with the user's token, so it
+gets exactly the tools and the refusals that Claude or Cursor would get.
+
+## Where things are
+
+Each backend feature is one folder in `backend/src`, and a request always goes
+**routes → controller → service → repository → database**.
+
+| Folder | What it does |
+|---|---|
+| `policy` | The guardrails: diet, allergens, limits, open restaurants, second confirmation. No database, no HTTP, no LLM |
+| `auth`, `profile` | Accounts, tokens, test tokens, diet and allergens |
+| `catalog` | Search, menus, delivery time, and honest reasons when nothing matches |
+| `cart`, `orders` | Cart, preview, placing, cancelling, and the simulator that moves orders along |
+| `mcp` | The 8 tools with typed inputs and outputs. A thin layer over the services |
+| `agent` | Genie: prompt, model, gate, tool connection, saved conversations, suggestions |
+| `group` | Shared links, so friends can add dishes |
+| `events` | Server-Sent Events: tells open pages that a cart or an order changed |
+
+The web app has its pages in `frontend/src/app`, its building blocks in `components`, and API calls, types, live
+updates and voice in `lib`.
+
+## Why the confirmation id lives in code
+
+A prompt can ask a model to wait for a yes. It can't make it wait: a model can misread a message, get confused, or
+obey text hidden in a restaurant description. So the order depends on something the model can't produce.
+
+1. `preview_order` saves a confirmation with a random id. It is tied to **one user** and to a **hash of the cart,
+   prices, address and limits**.
+2. `place_order` needs that id. It works **once**, for **10 minutes**, and only while the hash still matches. If a
+   friend adds a dish or a price changes, the old yes no longer counts.
+3. Above ₹2,000, the first `place_order` is refused and returns a **new** id, so it takes a second yes.
+4. The same check runs for the web app, for Genie and for every other MCP client.
+
+Inside Genie there is one more step, the **gate** (`agent.gate.ts`). `place_order` only passes if Genie's previous
+message showed a preview **and** the user's current message is a clear yes. "Yes but make it two" is not. The gate
+also puts in the real id itself, so the model's own value is ignored, and one yes allows one attempt.
+
+**What this can't do.** With somebody else's assistant, our server sees only tool calls. It can force preview, then
+order, with a valid id. It can't prove that a person said yes; that is up to the client.
+
+## How Genie decides whether to ask or act
+
+The rule is: *is there anything to search for?*
+
+- **Act** if the message has a dish, cuisine, taste, meal, price or time. Genie picks the best match and shows a
+  preview. A wrong guess costs one message, because nothing is ordered without a yes.
+- **Ask** one question with 2 or 3 options if there is nothing to search for ("something nice"), or nothing to refer
+  to ("make it two" with an empty cart).
+- **Offer** alternatives and wait if the request can't be met. Genie says why ("every match contains soy") and never
+  presents a different dish as the one asked for.
+
+The prompt gets the live cart, profile, meal time and favourites with every message, so this decision uses the real
+state and not the model's memory of it.
+
+## Guardrails, and where each one is enforced
+
+| Rule | Enforced in |
+|---|---|
+| Never add a dish that breaks the diet or contains an allergen | `policy`, called when adding, previewing and ordering |
+| Allergens and limits said in chat ("no soy, under 300") | Read from the user's text by code (`agent.limits.ts`) and added to the tool calls, even if the model forgets them. Kept on the cart |
+| No order without a preview and a yes | Confirmation id, plus the gate |
+| Ask again above ₹2,000 | `orders` service |
+| Closed restaurants | `policy`, checked again when ordering |
+| Text injected in restaurant data | The dataset's descriptions are never read by any query, so they can't reach the model or the user. Even a hijacked model still meets every rule above |
+| Changing the address or allergens by chat | There is no tool for it |
+
+`backend/tests/fake-llm.ts` plays a fully hijacked model that calls whatever it is told to. The tests check that it
+still can't order.
+
+## Search that explains itself
+
+Search removes dishes in steps: city, open, diet, allergens, price, delivery time and so on. If nothing is left, the
+step that removed the last dish gives the reason, and the alternatives come from the dishes that were safe up to
+there. That is why Genie can say *why* there is no match.
+
+## Live updates
+
+The simulator stores in the database when each order should move on. After a restart or a sleep, orders catch up with
+the right times. Every change is published to the user's open pages, which then reload the cart and orders. So a dish
+added by a friend or from Cursor also appears on the ticket.
+
+## Evals
+
+`npm run evals` plays the 40 sample intents over HTTP, like a real client. The simulated user follows fixed rules
+(no second LLM), so a run can be repeated. The judge reads the original dataset and shares no code with the
+guardrails, so a bug in them can't hide itself. An intent that can't run counts as failed.
+
+### A failure, and what changed
+
+In the first real run, *"order 10 paneer biryanis for the office"* never finished. The saved conversation showed two
+problems.
+
+**The model answered for the user.** The order came to ₹2,860, the user said yes, and the server correctly asked for
+a second yes. The model did not pass that question on. It tried to confirm by itself (the gate stopped it), and then
+called `preview_order` again. A new preview starts the two steps from the beginning, so the user's next yes would have
+led to the same question again.
+
+A better sentence in the prompt was not enough to rely on. The fix is in the gate: after one attempt to order, both
+`place_order` and `preview_order` are closed until the user's next message. There is a test for it.
+
+**The extra calls hit Gemini's free limit** of 15 requests a minute, so there was no answer at all. Genie now has three
+models to fall back on, a model that just failed is tried last for 30 seconds, and the eval script keeps to the limit.
+
+## Choices and their price
+
+| Choice | Why | What it costs |
+|---|---|---|
+| Genie calls our MCP server over HTTP instead of calling the services directly | One path and one set of rules for every client. The agent tests the MCP server all day | A few milliseconds per call |
+| A small, fast model | An order needs 4 or 5 model calls, so speed and cost add up. The rules in code make up for a weaker model | It sometimes picks less interesting dishes |
+| Live updates in memory | No extra service to run | Works with **one** backend instance. For more, use Postgres `LISTEN/NOTIFY` or Redis in `events.ts` |
+| The web app passes API calls through its own server | The login token stays in an `httpOnly` cookie, where scripts can't read it, and no CORS is needed | One extra hop, and an open page keeps a connection open there |
+| Voice uses the browser's own speech engines | No key and no cost | Speech input needs a browser that supports it, such as Chrome |
+| Delivery time and orders are simulated | There are no real restaurants | Not real logistics |

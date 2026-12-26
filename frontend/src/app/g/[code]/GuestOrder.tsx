@@ -67,8 +67,8 @@ export function GuestOrder({ code }: { code: string }) {
 
   return (
     <>
-      <header className="bg-leaf px-5 py-7 text-white">
-        <div className="mx-auto max-w-4xl">
+      <header className="bg-leaf py-7 text-white">
+        <div className="mx-auto max-w-4xl px-5">
           <h1 className="text-4xl sm:text-5xl">
             {group.restaurant ? `${group.hostName} is ordering from ${group.restaurant.name}` : `${group.hostName} is choosing a restaurant`}
           </h1>
