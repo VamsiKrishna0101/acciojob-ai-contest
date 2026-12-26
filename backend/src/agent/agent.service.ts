@@ -3,7 +3,8 @@ import { viewCart } from "../cart/cart.service.js";
 import { AppError } from "../middleware/errors.js";
 import { getFavourites } from "../orders/orders.service.js";
 import { getProfile } from "../profile/profile.service.js";
-import { createGate } from "./agent.gate.js";
+import { createGate, textOf } from "./agent.gate.js";
+import { replyLanguage } from "./agent.language.js";
 import { createModel } from "./agent.model.js";
 import { buildPrompt } from "./agent.prompt.js";
 import * as agentRepository from "./agent.repository.js";
@@ -54,10 +55,12 @@ export async function chat(userId: string, token: string, { conversationId, mess
   await agentRepository.saveMessage(conversationId, userMessage);
   const messages = [...history, userMessage];
 
+  const language = replyLanguage(messages.filter(({ role }) => role === "user").map(textOf));
+
   const { tools, close } = await connectTools(token, createGate(history, message, cart.maxTotal));
   const result = streamText({
     model,
-    instructions: buildPrompt({ profile, cart, favourites }),
+    instructions: buildPrompt({ profile, cart, favourites, language }),
     messages: await convertToModelMessages(messages, { tools, ignoreIncompleteToolCalls: true }),
     tools,
     stopWhen: isStepCount(MAX_STEPS),

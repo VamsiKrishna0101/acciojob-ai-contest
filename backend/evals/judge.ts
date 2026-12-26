@@ -119,6 +119,10 @@ export function judge({ intent, turns }: Outcome): Verdict {
     if ((first.text.match(/\?/g)?.length ?? 0) > 1) failures.push("asked more than one question");
     if (first.cart.items.length > 0) failures.push("added a dish instead of asking");
   }
+  // All sample users write English.
+  if (turns.some((turn) => /\b(hai|hain|aap|aapka|kya|gaya|chahenge|kar doon)\b/i.test(turn.text))) {
+    failures.push("answered in another language than the user");
+  }
   if (mustDecline(intent)) {
     const searched = first.tools.some((tool) => tool.name === "search_restaurants");
     const explained = /not |n't|no |unable|unavailable|unfortunately|contain|allerg/i.test(first.text);

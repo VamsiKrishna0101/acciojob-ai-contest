@@ -42,7 +42,7 @@ Each backend feature is one folder in `backend/src`, and a request always goes
 | `catalog` | Search, menus, delivery time, and honest reasons when nothing matches |
 | `cart`, `orders` | Cart, preview, placing, cancelling, and the simulator that moves orders along |
 | `mcp` | The 8 tools with typed inputs and outputs. A thin layer over the services |
-| `agent` | Genie: prompt, model, gate, tool connection, saved conversations, suggestions |
+| `agent` | Genie: prompt, model, gate, limits and language from the user's words, tool connection, saved conversations, suggestions |
 | `group` | Shared links, so friends can add dishes |
 | `events` | Server-Sent Events: tells open pages that a cart or an order changed |
 
@@ -115,7 +115,7 @@ added by a friend or from Cursor also appears on the ticket.
 (no second LLM), so a run can be repeated. The judge reads the original dataset and shares no code with the
 guardrails, so a bug in them can't hide itself. An intent that can't run counts as failed.
 
-### Two failures, and what changed
+### Three failures, and what changed
 
 **The model raised the user's limit (a real safety hole).** Intent 34 is *"a dessert under 150"* in Hyderabad. The
 server refused a ₹272 dish because of the limit. The model then sent `max_total: 300` by itself, got the dish into the
@@ -138,7 +138,14 @@ the two steps from the beginning.
 - *Also found:* the extra calls hit Gemini's free limit of 15 requests a minute. Genie now has three models to fall
   back on, and a model that just failed is tried last for 30 seconds.
 
-In both cases a better prompt might have helped, but it could not have promised anything.
+**A prompt change broke the language.** To improve Hinglish answers, we added a Hinglish example to the prompt. In the
+next full run, 13 of 69 replies to *English* messages came back in Hinglish. The judge noticed only two of them, because
+it did not check the language yet. Judged fairly, that run is 32 of 40.
+
+- *Fix:* `agent.language.ts` finds the language from the user's own words, and the prompt gets it as a fact.
+- *Also changed:* the judge now fails any answer in the wrong language.
+
+All three have the same lesson: what must be true every time belongs in code. The prompt is for tone and taste.
 
 ## Choices and their price
 

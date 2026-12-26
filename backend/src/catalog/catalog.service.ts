@@ -188,12 +188,12 @@ function findAlternatives(all: Candidate[], steps: Step[], emptiedBy: Step, filt
   );
   const found = similar.length > 0 ? similar : allowed;
   if (found.length > 0) {
-    return { found, note: "These are different dishes that fit the user's diet, allergens and limits." };
+    return { found, note: "These are different dishes that fit the user's diet, allergens and limits. Offer 1 to 3 by name and price." };
   }
   // Nothing safe fits every limit, so offer what comes closest.
   const closest = applySteps(all, steps.filter((step) => step.kind === "safety")).left;
   return closest.length > 0
-    ? { found: closest, note: "Nothing fits every limit. These are safe for the user but break a limit: say which one, and ask." }
+    ? { found: closest, note: "Nothing fits every limit. These are safe for the user but break a limit. Offer 1 to 3 by name and price, say which limit they break, and ask." }
     : { found: closest, note: "Nothing in this city is safe for the user." };
 }
 
