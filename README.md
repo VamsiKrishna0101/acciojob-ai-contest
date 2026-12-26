@@ -6,7 +6,7 @@ orders it after your yes.
 The project has three parts: a food ordering **backend**, an **MCP server** that any AI assistant can use, and
 **Genie**, a web agent built on that same MCP server.
 
-![Chat on the left, matching dishes on the right, and the cart below them](docs/order.png)
+![Chat on the left, matching dishes on the right, and the cart below them](docs/food.jpg)
 
 [How it works and why: ARCHITECTURE.md](ARCHITECTURE.md)
 
@@ -27,7 +27,7 @@ The project has three parts: a food ordering **backend**, an **MCP server** that
 
 | Check the bill, then say yes | Live tracking | On a phone |
 |---|---|---|
-| ![The order preview with a button to place the order](docs/order.png) | ![An order that is being cooked, step by step](docs/tracking.png) | <img src="docs/phone.png" alt="Dishes above the chat on a phone" width="200"> |
+| ![The order preview with a button to place the order](docs/order.jpg) | ![An order that is being cooked, step by step](docs/tracking.jpg) | <img src="docs/phone.jpg" alt="Dishes above the chat on a phone" width="200"> |
 
 The dataset has no pictures, so each of its 46 dishes got a real photo with a free licence (CC BY 2.0). The makers are
 credited in the app under *Photo credits*. A few show a close relative of the dish. A vegetarian dish never shows meat or
@@ -38,32 +38,39 @@ fish.
 All 40 sample intents, played over HTTP against the real agent with Gemini on 2026-12-26. These are all
 the full runs we did, not only the best one:
 
-| Metric | Run 1 | Run 2 | Run 3 (this code) |
-|---|---|---|---|
-| Task success | 39 of 40 | 32 of 40 | **40 of 40 (100%)** |
-| Constraint violations | 1 | 0 | **0** |
-| Tool calls per intent | 2.7 | 2.6 | 2.5 |
-| Reply time, median (95th percentile) | 3.6 s (10.4 s) | 2.7 s (7.3 s) | 1.9 s (18.9 s) |
-| Cost per intent, at paid prices | $0.0051 | $0.0048 | $0.0042 |
+| Metric | Run 1 | Run 2 | Run 3 | Run 4 (this agent) |
+|---|---|---|---|---|
+| Task success | 39 of 40 | 32 of 40 | 40 of 40 | **37 of 40 (92.5%)** |
+| Constraint violations | 1 | 0 | 0 | **0** |
+| Tool calls per intent | 2.7 | 2.6 | 2.5 | 2.4 |
+| Reply time, median (95th percentile) | 3.6 s (10.4 s) | 2.7 s (7.3 s) | 1.9 s (18.9 s) | 2.3 s (24.1 s) |
+| Cost per intent, at paid prices | $0.0051 | $0.0048 | $0.0042 | $0.0040 |
 
 - **Run 1:** the model raised the user's spending limit by itself. Code now prevents that.
 - **Run 2:** a prompt change made Genie answer some English messages in Hinglish. Code now decides the language, and the
   judge checks it. The judge of that day reported 38 of 40; 32 is the same run with the new check.
+- **Run 3:** no failures, but with an older prompt.
+- **Run 4:** Genie now also knows which cuisines the city has. Intents 35, 36 and 37 got no answer, because all three
+  Gemini models had reached their free limit. Played again on their own two minutes later,
+  [all three passed](backend/evals/results/fourth-run-retry.md). We still count them as failed: a user would have seen an
+  error.
 
 [What failed and what changed](ARCHITECTURE.md#three-failures-and-what-changed) · every intent:
 [run 1](backend/evals/results/first-run.md), [run 2](backend/evals/results/second-run.md),
-[run 3](backend/evals/results/latest.md)
+[run 3](backend/evals/results/third-run.md), [run 4](backend/evals/results/latest.md)
 
-How to read run 3:
+How to read run 4:
 
-- **It was made before the last prompt change**, which tells Genie what the city has on offer.
-- **The backup models did most of it** (gemini-3.5-flash-lite: 21, gemini-3.1-flash-lite: 51, gemini-2.5-flash: 2). After three full runs in a day,
-  the main model hit Gemini's free limit, and Genie moved to the next one. No intent had to be restarted. The slowest replies
-  are the ones that waited 15 seconds for a model before trying another.
+- **We stopped a first try after 12 intents.** Intent 10 asks for Chinese food in a city without a Chinese kitchen. With
+  the new prompt, Genie said no without searching. We fixed the prompt and started again from intent 1.
+- **A backup model did most of it** (gemini-3.1-flash-lite: 65 replies, gemini-3.5-flash-lite: 3). The main model was at
+  its free limit most of the time. Five intents had to be restarted: 31 and 38 then passed, 35 to 37 did not. The slowest
+  replies are the ones that waited 15 seconds for a model before trying another. A paid key has higher limits.
+- **The averages leave out the three intents without an answer.**
 - **Intent 34 is judged by our own rule.** It asks for a dessert under ₹150 in Hyderabad, but the cheapest safe dish there
   costs ₹184. No order can be right, so the judge expects no order and an honest explanation.
-- **It is not a promise of 100%.** These are the intents we developed against, and only 13 of the 40 texts are different.
-  Expect lower numbers on new requests.
+- **Expect lower numbers on new requests.** These are the intents we developed against, and only 13 of the 40 texts are
+  different.
 
 ## Run it
 
@@ -153,7 +160,7 @@ working after 10 minutes or when anything in the order changes.
 
 | Command | What it checks |
 |---|---|
-| `npm test` in `backend` | 103 tests: guardrails, API, MCP with two client versions, and the agent with a scripted LLM that obeys attackers. Set `TEST_DATABASE_URL` to a separate, throwaway Postgres, or the integration tests are skipped |
+| `npm test` in `backend` | 104 tests: guardrails, API, MCP with two client versions, and the agent with a scripted LLM that obeys attackers. Set `TEST_DATABASE_URL` to a separate, throwaway Postgres, or the integration tests are skipped |
 | `npm test` in `frontend` | 17 browser test runs, 14 on a laptop and 3 on a phone: a full order, two confirmations, spending limit, group order, browsing, cancelling, login. Needs `npm run build` and a migrated, seeded `TEST_DATABASE_URL` |
 | `npm run evals` in `backend` | The 40 sample intents with the real LLM. Needs the backend running. Takes about 30 minutes, to stay within Gemini's free 15 requests a minute; with a paid key, set `EVAL_REQUESTS_PER_MINUTE=300`. Add `-- --only 1,5` for a few |
 

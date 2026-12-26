@@ -36,7 +36,7 @@ describe("placing an order", () => {
     expect(place([second], "yes")).toEqual({ input: { confirmation_id: "second-id" } });
   });
 
-  it.each(["yes", "Yes please!", "ok go ahead", "haan kar do", "theek hai", "हाँ", "👍", "Sure, place it"])(
+  it.each(["yes", "Yes, place it", "Yes please!", "ok go ahead", "haan kar do", "theek hai", "हाँ", "👍", "Sure, place it"])(
     "treats %j as yes",
     (text) => expect(isYes(text)).toBe(true),
   );

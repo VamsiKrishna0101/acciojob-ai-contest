@@ -51,7 +51,7 @@ export function FoodBoard({
         <OrderCheck
           preview={board.preview}
           disabled={busy}
-          onYes={() => onSay("Yes, place the order")}
+          onYes={() => onSay("Yes, place it")} // Short, so Genie keeps the language of the chat.
           onChange={onType}
         />
       );
