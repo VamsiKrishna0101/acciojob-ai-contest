@@ -2,9 +2,9 @@ import Image from "next/image";
 import { splitSize } from "@/lib/dishes";
 import { lookOf } from "@/lib/looks";
 
-/** The dish without its background: "Veg Thali (Coastal)" is in public/dishes/veg-thali-coastal.webp. */
+/** The dish without its background: "Veg Thali (Coastal)" is in public/cutouts/veg-thali-coastal.webp. */
 const photoOf = (dish: string) =>
-  `/dishes/${splitSize(dish)
+  `/cutouts/${splitSize(dish)
     .base.toLowerCase()
     .replace(/[^a-z]+/g, "-")
     .replace(/^-|-$/g, "")}.webp`;
