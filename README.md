@@ -21,9 +21,15 @@ The project has three parts: a food ordering **backend**, an **MCP server** that
 - **Extras:** voice in and out, Hinglish, group orders through a shared link, and ideas that fit the time of day and
   the weather.
 
+| Live tracking in the chat | On a phone |
+|---|---|
+| ![Order progress in the chat](docs/tracking.png) | <img src="docs/phone.png" alt="Genie on a phone" width="260"> |
+
 ## Eval results
 
-<!-- RESULTS -->
+First full run with Gemini: 39 of 40 intents, 1 constraint violation, now fixed. See
+[the results](backend/evals/results/first-run.md) and
+[what changed](ARCHITECTURE.md#two-failures-and-what-changed).
 
 ## Run it
 
@@ -98,7 +104,7 @@ working after 10 minutes or when anything in the order changes.
 |---|---|
 | `npm test` in `backend` | 101 tests: guardrails, API, MCP with two client versions, and the agent with a scripted LLM that obeys attackers. Set `TEST_DATABASE_URL` to a separate, throwaway Postgres, or the integration tests are skipped |
 | `npm test` in `frontend` | 8 browser tests on laptop and phone: a full order, two confirmations, group order, login. Needs `npm run build` and a migrated, seeded `TEST_DATABASE_URL` |
-| `npm run evals` in `backend` | The 40 sample intents with the real LLM. Needs the backend running |
+| `npm run evals` in `backend` | The 40 sample intents with the real LLM. Needs the backend running. Takes about 30 minutes, to stay within Gemini's free 15 requests a minute; with a paid key, set `EVAL_REQUESTS_PER_MINUTE=300`. Add `-- --only 1,5` for a few |
 
 The first two also run in GitHub Actions on every push.
 
