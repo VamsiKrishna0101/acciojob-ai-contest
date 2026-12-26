@@ -20,7 +20,7 @@ export default async function LoginPage() {
         <DishCutout
           name="Veg Hakka Noodles"
           sizes="(min-width: 1024px) 700px, 280px"
-          className="absolute! -right-[12vw] -bottom-10 z-20 h-60 w-[78vw] animate-serve drop-shadow-[0_2rem_1.5rem_rgb(0_0_0/0.3)] lg:-right-[5vw] lg:-bottom-[9vh] lg:h-[82vh] lg:w-[50vw]"
+          className="absolute! -right-[12vw] -bottom-10 z-20 h-60 w-[78vw] animate-serve drop-shadow-[0_2rem_1.5rem_rgb(0_0_0/0.3)] lg:-right-[7vw] lg:-bottom-[9vh] lg:aspect-[8/7] lg:h-auto lg:w-[39vw]"
         />
         <Example />
       </section>
