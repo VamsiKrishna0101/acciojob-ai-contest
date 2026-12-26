@@ -49,17 +49,21 @@ const userId = () =>
     .notNull()
     .references(() => users.id, { onDelete: "cascade" });
 
-export const profiles = pgTable("profiles", {
-  userId: userId().primaryKey(),
-  name: text(),
-  diet: dietEnum().notNull(),
-  allergens: allergenList(),
-  budget: integer(),
-  city: text().notNull(),
-  address: text().notNull(),
-  lat: doublePrecision().notNull(),
-  lng: doublePrecision().notNull(),
-});
+export const profiles = pgTable(
+  "profiles",
+  {
+    userId: userId().primaryKey(),
+    name: text(),
+    diet: dietEnum().notNull(),
+    allergens: allergenList(),
+    budget: integer(),
+    city: text().notNull(),
+    address: text().notNull(),
+    lat: doublePrecision().notNull(),
+    lng: doublePrecision().notNull(),
+  },
+  (t) => [check("profile_budget_positive", sql`${t.budget} > 0`)],
+);
 
 export const apiTokens = pgTable(
   "api_tokens",
@@ -93,7 +97,11 @@ export const restaurants = pgTable(
     isOpen: boolean().notNull(),
     priceBand: smallint().notNull(),
   },
-  (t) => [index().on(t.city, t.cuisine)],
+  (t) => [
+    index().on(t.city, t.cuisine),
+    check("restaurant_rating_range", sql`${t.rating} between 0 and 5`),
+    check("restaurant_price_band_range", sql`${t.priceBand} between 1 and 4`),
+  ],
 );
 
 export const dishes = pgTable(
@@ -112,7 +120,13 @@ export const dishes = pgTable(
     prepMinutes: integer().notNull(),
     rating: doublePrecision().notNull(),
   },
-  (t) => [index().on(t.restaurantId)],
+  (t) => [
+    index().on(t.restaurantId),
+    check("dish_price_positive", sql`${t.price} > 0`),
+    check("dish_prep_minutes_positive", sql`${t.prepMinutes} > 0`),
+    check("dish_spice_level_range", sql`${t.spiceLevel} between 0 and 5`),
+    check("dish_rating_range", sql`${t.rating} between 0 and 5`),
+  ],
 );
 
 // ---------- Cart ----------
@@ -189,7 +203,11 @@ export const orders = pgTable(
     nextStatusAt: time(),
     createdAt: createdAt(),
   },
-  (t) => [index().on(t.userId, t.createdAt), index().on(t.nextStatusAt)],
+  (t) => [
+    index().on(t.userId, t.createdAt),
+    index().on(t.nextStatusAt),
+    check("order_total_positive", sql`${t.total} > 0`),
+  ],
 );
 
 const orderId = () =>
@@ -260,7 +278,7 @@ export const groupItems = pgTable(
     quantity: integer().notNull(),
     createdAt: createdAt(),
   },
-  (t) => [index().on(t.linkId)],
+  (t) => [index().on(t.linkId), check("group_quantity_positive", sql`${t.quantity} > 0`)],
 );
 
 // ---------- Genie chat ----------

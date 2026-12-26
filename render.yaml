@@ -8,7 +8,7 @@ services:
     region: singapore
     rootDir: backend
     # Migrating and seeding on every deploy is safe: both can run again.
-    buildCommand: npm ci --include=dev && npm run build && npm run db:migrate && npm run db:seed
+    buildCommand: npm ci --include=dev && npm run build && npm run db:setup
     startCommand: npm start
     healthCheckPath: /health
     envVars:

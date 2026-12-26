@@ -15,6 +15,13 @@
       "when": 1798249268517,
       "tag": "0001_groups_and_names",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798299300608,
+      "tag": "0002_data_rules",
+      "breakpoints": true
     }
   ]
 }

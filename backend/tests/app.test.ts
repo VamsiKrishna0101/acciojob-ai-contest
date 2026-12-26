@@ -4,8 +4,9 @@ import { createApp } from "../src/app.js";
 
 const app = createApp();
 
-it("answers the health check", async () => {
-  await request(app).get("/health").expect(200, { status: "ok" });
+it("is healthy only with a database", async () => {
+  if (process.env.TEST_DATABASE_URL) await request(app).get("/health").expect(200, { status: "ok" });
+  else await request(app).get("/health").expect(503, { status: "no database" });
 });
 
 it("returns JSON errors without internal details", async () => {

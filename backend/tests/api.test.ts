@@ -276,4 +276,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("API", () => {
       expect((await user("get", `/orders/${id}`)).body.history.at(-1).status).toBe("CANCELLED");
     });
   });
+
+  describe("database", () => {
+    it("refuses impossible values, whoever writes them", async () => {
+      const change = (value: object) => db.update(dishes).set(value).where(eq(dishes.id, "D0001"));
+      await expect(change({ price: 0 })).rejects.toMatchObject({ cause: { constraint: "dish_price_positive" } });
+      await expect(change({ spiceLevel: 9 })).rejects.toMatchObject({ cause: { constraint: "dish_spice_level_range" } });
+    });
+  });
 });

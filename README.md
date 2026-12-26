@@ -101,8 +101,7 @@ You need Node 22+, a Postgres database, and a key for an LLM. The default is Gem
 cd backend
 npm install
 cp .env.example .env    # set DATABASE_URL and LLM_API_KEY
-npm run db:migrate
-npm run db:seed         # 120 restaurants, 3,000 dishes; safe to run again
+npm run db:setup        # tables, 120 restaurants and 3,000 dishes, then a check of every row
 npm run dev
 
 # Web app: http://localhost:3000 (in a second terminal)
@@ -111,6 +110,24 @@ npm install
 cp .env.example .env
 npm run dev
 ```
+
+### The database
+
+It is Postgres. `node start.mjs` brings its own, in the folder `.local`, and needs nothing from you. To use another one,
+such as a free [Neon](https://neon.tech) database, put its address in `.env` next to `start.mjs`, and the tables and
+dishes are created there:
+
+```
+DATABASE_URL=postgresql://user:password@host/database?sslmode=require
+```
+
+| In `backend` | What it does |
+|---|---|
+| `npm run db:setup` | Creates or updates the tables, fills in the dataset, then runs the check. Safe to run again: users and orders stay |
+| `npm run db:check` | Compares every restaurant and dish with the contest's files and says whether the database is ready. Changes nothing |
+| `npm run db:studio` | Opens the tables in the browser |
+
+[ARCHITECTURE.md](ARCHITECTURE.md#the-database) describes the tables.
 
 ## Get a test token
 
@@ -160,7 +177,7 @@ working after 10 minutes or when anything in the order changes.
 
 | Command | What it checks |
 |---|---|
-| `npm test` in `backend` | 104 tests: guardrails, API, MCP with two client versions, and the agent with a scripted LLM that obeys attackers. Set `TEST_DATABASE_URL` to a separate, throwaway Postgres, or the integration tests are skipped |
+| `npm test` in `backend` | 105 tests: guardrails, API, MCP with two client versions, and the agent with a scripted LLM that obeys attackers. Set `TEST_DATABASE_URL` to a separate, throwaway Postgres, or the integration tests are skipped |
 | `npm test` in `frontend` | 17 browser test runs, 14 on a laptop and 3 on a phone: a full order, two confirmations, spending limit, group order, browsing, cancelling, login. Needs `npm run build` and a migrated, seeded `TEST_DATABASE_URL` |
 | `npm run evals` in `backend` | The 40 sample intents with the real LLM. Needs the backend running. Takes about 30 minutes, to stay within Gemini's free 15 requests a minute; with a paid key, set `EVAL_REQUESTS_PER_MINUTE=300`. Add `-- --only 1,5` for a few |
 
@@ -168,10 +185,11 @@ The first two also run in GitHub Actions on every push.
 
 ## Deploy
 
-1. **Database:** create a project on [Neon](https://neon.tech) and copy its connection string (the direct one, not the
-   pooled one).
+1. **Database:** create a project on [Neon](https://neon.tech), in the region Singapore like the backend, and copy its
+   connection string (the direct one, not the pooled one).
 2. **Backend:** on [Render](https://render.com), choose *New > Blueprint* and pick this repository. It reads
-   `render.yaml` and asks for `DATABASE_URL` and `LLM_API_KEY`. Each deploy migrates and seeds the database.
+   `render.yaml` and asks for `DATABASE_URL` and `LLM_API_KEY`. Each deploy runs `npm run db:setup`, and fails if the
+   database is not complete.
 3. **Web app:** on [Vercel](https://vercel.com), import this repository, set the root directory to `frontend`, and add
    `BACKEND_URL` with the Render address, without a slash at the end.
 

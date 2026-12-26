@@ -104,6 +104,24 @@ state and not the model's memory of it.
 `backend/tests/fake-llm.ts` plays a fully hijacked model that calls whatever it is told to. The tests check that it
 still can't order.
 
+## The database
+
+Postgres, with the tables described once in `backend/src/db/schema.ts`. Migrations are generated from it, so the code
+and the database can't drift apart.
+
+| Tables | What they hold |
+|---|---|
+| `restaurants`, `dishes` | The contest's dataset. Only `npm run db:seed` writes here |
+| `users`, `profiles`, `api_tokens` | Login, diet, allergens, budget, city. Passwords and tokens are stored as hashes |
+| `carts`, `cart_items` | One cart for each user |
+| `order_previews`, `orders`, `order_items`, `order_events` | The bill the user saw, the order made from it, and each step of the delivery |
+| `group_links`, `group_items` | Shared carts, and who added what |
+| `conversations`, `messages` | What Genie remembers |
+
+The database has its own rules, so a bug in the code can't store nonsense: a price or a quantity below 1, a spice level
+above 5, a dish without a restaurant, or two orders from the same preview are refused. `npm run db:check` compares all
+3,120 rows of the dataset with the contest's files. `/health` answers 503 if the database can't be reached.
+
 ## Search that explains itself
 
 Search removes dishes in steps: city, open, diet, allergens, price, delivery time and so on. If nothing is left, the

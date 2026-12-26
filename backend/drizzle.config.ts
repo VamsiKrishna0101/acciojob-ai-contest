@@ -11,5 +11,5 @@ export default defineConfig({
   schema: "./src/db/schema.ts",
   out: "./src/db/migrations",
   casing: "snake_case",
-  dbCredentials: { url: process.env.DATABASE_URL ?? "" },
+  dbCredentials: { url: (process.env.DATABASE_URL ?? "").replace("sslmode=require", "sslmode=verify-full") },
 });

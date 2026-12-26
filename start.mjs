@@ -114,6 +114,14 @@ async function startDatabase() {
   return `postgres://twiggy:twiggy@127.0.0.1:${DB_PORT}/postgres`;
 }
 
+/** Creates the tables, fills in the contest's dataset and compares every row with it. Safe to run again. */
+async function setUpDatabase(DATABASE_URL) {
+  const options = { cwd: BACKEND, env: { DATABASE_URL } };
+  await node(["node_modules/drizzle-kit/bin.cjs", "migrate"], options);
+  await node(["--import", "tsx", "src/db/seed.ts"], options);
+  await node(["--import", "tsx", "src/db/check.ts"], options);
+}
+
 async function waitFor(url) {
   for (let i = 0; i < 120; i++) {
     const response = await fetch(url).catch(() => null);
@@ -155,9 +163,7 @@ try {
   const DATABASE_URL = settings.DATABASE_URL || (await step("Starting the database", startDatabase));
   await step("Preparing restaurants, dishes and the web app", () =>
     Promise.all([
-      node(["node_modules/drizzle-kit/bin.cjs", "migrate"], { cwd: BACKEND, env: { DATABASE_URL } }).then(() =>
-        node(["--import", "tsx", "src/db/seed.ts"], { cwd: BACKEND, env: { DATABASE_URL } }),
-      ),
+      setUpDatabase(DATABASE_URL),
       node(["node_modules/next/dist/bin/next", "build"], { cwd: FRONTEND }),
     ]),
   );
@@ -178,6 +184,11 @@ try {
 
   console.log(`\nGenie is ready: http://localhost:${WEB_PORT}`);
   console.log(`MCP server:     http://localhost:${API_PORT}/mcp`);
+  console.log(
+    settings.DATABASE_URL
+      ? `Database:       yours, at ${new URL(settings.DATABASE_URL).host}`
+      : `Database:       ${DATABASE_URL}`,
+  );
   if (!settings.LLM_API_KEY) {
     console.log(`\nThe chat is off, because there is no Gemini key. Add this line to ${ENV_FILE} and start again:`);
     console.log("GEMINI_API_KEY=your-key   (free at https://aistudio.google.com/apikey)\n");

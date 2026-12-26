@@ -1,8 +1,10 @@
+import { sql } from "drizzle-orm";
 import express from "express";
 import { agentRoutes } from "./agent/agent.routes.js";
 import { authRoutes } from "./auth/auth.routes.js";
 import { cartRoutes } from "./cart/cart.routes.js";
 import { catalogRoutes } from "./catalog/catalog.routes.js";
+import { db } from "./db/client.js";
 import { eventsRoutes } from "./events/events.routes.js";
 import { groupRoutes } from "./group/group.routes.js";
 import { mcpRoutes } from "./mcp/mcp.routes.js";
@@ -17,8 +19,13 @@ export function createApp() {
   app.set("trust proxy", 1);
   app.use(express.json({ limit: "100kb" }));
 
-  app.get("/health", (_req, res) => {
-    res.json({ status: "ok" });
+  // Without its database the backend can do nothing, so that counts as ill.
+  app.get("/health", async (_req, res) => {
+    const works = await db.execute(sql`select 1`).then(
+      () => true,
+      () => false,
+    );
+    res.status(works ? 200 : 503).json({ status: works ? "ok" : "no database" });
   });
 
   app.use("/api", authRoutes);

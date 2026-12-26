@@ -16,7 +16,10 @@
     "fake-llm": "tsx tests/fake-llm.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "tsx src/db/seed.ts"
+    "db:seed": "tsx src/db/seed.ts",
+    "db:check": "tsx src/db/check.ts",
+    "db:setup": "npm run -s db:migrate && npm run -s db:seed && npm run -s db:check",
+    "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
     "@ai-sdk/mcp": "^2.0.122",
