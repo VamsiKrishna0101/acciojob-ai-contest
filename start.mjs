@@ -20,7 +20,7 @@ const DATABASE = "embedded-postgres@17.12.0-beta.19";
 const WINDOWS = process.platform === "win32";
 
 const running = [];
-let database;
+let stopDatabase;
 let stopping = false;
 
 function start(command, args, options) {
@@ -82,40 +82,37 @@ async function readSettings() {
 
 /** Starts Postgres from npm and returns its address. */
 async function startDatabase() {
-  const module = pathToFileURL(join(LOCAL, "node_modules/embedded-postgres/dist/index.js"));
-  const { default: EmbeddedPostgres } = await import(module.href);
+  const load = (file) => import(pathToFileURL(join(LOCAL, "node_modules/embedded-postgres/dist", file)).href);
   const databaseDir = join(LOCAL, "database");
-  const isNew = !existsSync(join(databaseDir, "PG_VERSION"));
-  let log = "";
-  const collect = (message) => (log += `${message}\n`);
-  database = new EmbeddedPostgres({
-    databaseDir,
-    port: DB_PORT,
-    user: "twiggy",
-    password: "twiggy", // Only this computer can reach it.
-    persistent: true,
-    initdbFlags: ["--encoding=UTF8", "--locale=C"],
-    onLog: collect,
-    onError: collect,
-  });
-  try {
-    if (isNew) await database.initialise();
-    await database.start();
-  } catch (error) {
-    throw new Error(`The database did not start. ${error ?? ""}\n${log}`);
+  if (!existsSync(join(databaseDir, "PG_VERSION"))) {
+    const { default: EmbeddedPostgres } = await load("index.js");
+    await new EmbeddedPostgres({
+      databaseDir,
+      user: "twiggy",
+      password: "twiggy", // Only this computer can reach it.
+      autoRehydrateSymlinks: true,
+      initdbFlags: ["--encoding=UTF8", "--locale=C"],
+      onLog: () => {},
+      onError: () => {},
+    }).initialise();
   }
+
+  // Postgres refuses to run as a Windows administrator. Its own launcher, pg_ctl, takes care of that.
+  const { pg_ctl } = await (await load("binary.js")).default();
+  const control = (...args) => run(pg_ctl, ["-D", databaseDir, "-w", ...args]);
+  const isRunning = await control("status").then(
+    () => true, // Left over, because the window was closed without Ctrl+C.
+    () => false,
+  );
+  if (!isRunning) await control("start", "-o", `-p ${DB_PORT}`, "-l", join(LOCAL, "database.log"));
+  stopDatabase = () => control("stop", "-m", "fast");
   return `postgres://twiggy:twiggy@127.0.0.1:${DB_PORT}/postgres`;
 }
 
 async function waitFor(url) {
   for (let i = 0; i < 120; i++) {
-    if (
-      await fetch(url).then(
-        (response) => response.ok,
-        () => false,
-      )
-    )
-      return;
+    const response = await fetch(url).catch(() => null);
+    if (response?.ok) return;
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
   throw new Error(`${url} did not answer.`);
@@ -132,7 +129,7 @@ async function stop(code) {
   if (stopping) return;
   stopping = true;
   for (const child of running) child.kill();
-  await database?.stop().catch(() => {});
+  await stopDatabase?.().catch(() => {});
   process.exit(code);
 }
 
