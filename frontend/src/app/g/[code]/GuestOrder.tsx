@@ -3,9 +3,10 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { DishArt } from "@/components/DishArt";
 import { VegMark } from "@/components/VegMark";
 import { api, errorText, rupees } from "@/lib/api";
-import { ALLERGENS, DIETS, type CartLine, type VegType } from "@/lib/types";
+import { allergenWords, DIETS, type CartLine, type VegType } from "@/lib/types";
 import { useLive } from "@/lib/useLive";
 
 interface Group {
@@ -40,7 +41,12 @@ export function GuestOrder({ code }: { code: string }) {
     }
     setAdding(dish.id);
     try {
-      setGroup(await api<Group>(`/group/${code}/items`, { method: "POST", body: { guestName: name, dishId: dish.id, quantity: 1 } }));
+      setGroup(
+        await api<Group>(`/group/${code}/items`, {
+          method: "POST",
+          body: { guestName: name, dishId: dish.id, quantity: 1 },
+        }),
+      );
       setNotice({ text: `${dish.name} added`, bad: false });
     } catch (cause) {
       setNotice({ text: errorText(cause), bad: true });
@@ -60,17 +66,24 @@ export function GuestOrder({ code }: { code: string }) {
       </main>
     );
   }
-  if (!group) return <p role="status" className="p-10 text-center">Opening the group order</p>;
+  if (!group)
+    return (
+      <p role="status" className="p-10 text-center">
+        Opening the group order
+      </p>
+    );
 
   const diet = DIETS.find((item) => item.value === group.hostDiet)?.label;
-  const avoided = ALLERGENS.filter((item) => group.hostAllergens.includes(item.value)).map((item) => item.label.toLowerCase());
+  const avoided = allergenWords(group.hostAllergens);
 
   return (
     <>
       <header className="bg-leaf py-7 text-white">
         <div className="mx-auto max-w-4xl px-5">
           <h1 className="text-4xl sm:text-5xl">
-            {group.restaurant ? `${group.hostName} is ordering from ${group.restaurant.name}` : `${group.hostName} is choosing a restaurant`}
+            {group.restaurant
+              ? `${group.hostName} is ordering from ${group.restaurant.name}`
+              : `${group.hostName} is choosing a restaurant`}
           </h1>
           <p className="mt-2 text-leaf-soft">
             {group.restaurant
@@ -85,17 +98,25 @@ export function GuestOrder({ code }: { code: string }) {
             <>
               <label className="block max-w-xs">
                 Your name
-                <input id="guest-name" value={name} maxLength={30} onChange={(event) => setName(event.target.value)} className="field mt-1" />
+                <input
+                  id="guest-name"
+                  value={name}
+                  maxLength={30}
+                  onChange={(event) => setName(event.target.value)}
+                  className="field mt-1"
+                />
               </label>
               <h2 className="mt-6 text-3xl">Menu</h2>
               <p className="text-kokum-soft">
-                {diet} dishes only{avoided.length > 0 && `, without ${new Intl.ListFormat("en-IN").format(avoided)}`}
+                {diet} dishes only{avoided && `, without ${avoided}`}
               </p>
               <ul className="mt-3 divide-y-[1.5px] divide-steel-line">
                 {group.dishes.map((dish) => (
                   <li key={dish.id} className="flex items-center gap-3 py-2.5">
-                    <VegMark type={dish.vegType} />
-                    <span className="flex-1">{dish.name}</span>
+                    <DishArt name={dish.name} className="size-14" />
+                    <span className="flex-1 leading-snug">
+                      {dish.name} <VegMark type={dish.vegType} size={13} />
+                    </span>
                     <span className="font-sign text-xl font-semibold tabular-nums">{rupees(dish.price)}</span>
                     <button
                       aria-label={`Add ${dish.name}`}
@@ -125,7 +146,9 @@ export function GuestOrder({ code }: { code: string }) {
               ))}
             </ul>
             <p className="mt-2 flex items-baseline justify-between border-t border-dashed border-steel-line pt-2">
-              <span className="text-kokum-soft">{group.cart.maxTotal ? `Limit ${rupees(group.cart.maxTotal)}` : "Total"}</span>
+              <span className="text-kokum-soft">
+                {group.cart.maxTotal ? `Limit ${rupees(group.cart.maxTotal)}` : "Total"}
+              </span>
               <span className="font-sign text-2xl font-semibold tabular-nums">{rupees(group.cart.total)}</span>
             </p>
             {group.additions.length > 0 && (

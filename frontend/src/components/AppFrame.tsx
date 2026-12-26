@@ -1,0 +1,16 @@
+import { redirect } from "next/navigation";
+import type { ReactNode } from "react";
+import { isLoggedIn } from "@/lib/session";
+import { TabBar, TopBar } from "./TopBar";
+
+/** The frame around every page that needs a login. The middle scrolls, the bars stay. */
+export async function AppFrame({ children }: { children: ReactNode }) {
+  if (!(await isLoggedIn())) redirect("/login");
+  return (
+    <div className="flex h-dvh flex-col">
+      <TopBar />
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</div>
+      <TabBar />
+    </div>
+  );
+}

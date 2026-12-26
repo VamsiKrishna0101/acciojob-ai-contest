@@ -1,5 +1,5 @@
 import { Check, LoaderCircle, ShieldAlert } from "lucide-react";
-import { rupees } from "@/lib/api";
+import { rupees, toYou } from "@/lib/api";
 import type { ToolCall } from "@/lib/types";
 
 /** What Genie did, one readable line per tool call. Open a line for the raw data. */
@@ -19,7 +19,7 @@ export function ToolTrace({ calls }: { calls: ToolCall[] }) {
                   aria-hidden
                   className={`mt-1 shrink-0 ${call.running ? "animate-spin" : refused ? "text-mirchi" : "text-leaf"}`}
                 />
-                <span className={refused ? "text-mirchi" : ""}>{describe(call)}</span>
+                <span className={refused ? "text-mirchi" : ""}>{toYou(describe(call))}</span>
               </summary>
               <pre className="my-1 ml-6 max-h-64 overflow-auto rounded-md bg-white p-3 text-xs leading-relaxed whitespace-pre-wrap text-kokum">
                 {`${call.name} ${JSON.stringify(call.input, null, 2)}\n\n${JSON.stringify(call.output, null, 2) ?? "Running"}`}
@@ -54,7 +54,8 @@ function describe({ name, input, output, running }: ToolCall): string {
     case "view_cart":
       return "Looked at the cart";
     case "preview_order":
-      if (error) return error.code === "WAIT_FOR_USER" ? "Waiting for your answer" : `Can't order this yet. ${error.message}`;
+      if (error)
+        return error.code === "WAIT_FOR_USER" ? "Waiting for your answer" : `Can't order this yet. ${error.message}`;
       return running
         ? "Checking the order"
         : `Checked the order: ${rupees(output.total)}, about ${output.eta_minutes} min`;
@@ -74,11 +75,9 @@ function describe({ name, input, output, running }: ToolCall): string {
 }
 
 function describeSearch(input: Record<string, any>): string {
-  const adjectives = [
-    input.min_spice >= 3 && "spicy",
-    input.max_spice <= 2 && "mild",
-    input.veg_only && "veg",
-  ].filter(Boolean);
+  const adjectives = [input.min_spice >= 3 && "spicy", input.max_spice <= 2 && "mild", input.veg_only && "veg"].filter(
+    Boolean,
+  );
   const subject = input.query ? `“${input.query}”` : input.cuisine ? `${input.cuisine} dishes` : "dishes";
   const limits = [
     input.exclude_allergens?.length && `without ${input.exclude_allergens.join(", ").replaceAll("_", " ")}`,

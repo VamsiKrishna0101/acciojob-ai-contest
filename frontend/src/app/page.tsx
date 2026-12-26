@@ -1,14 +1,10 @@
-import { redirect } from "next/navigation";
+import { AppFrame } from "@/components/AppFrame";
 import { Chat } from "@/components/Chat";
-import { TopBar } from "@/components/TopBar";
-import { isLoggedIn } from "@/lib/session";
 
-export default async function HomePage() {
-  if (!(await isLoggedIn())) redirect("/login");
+export default function HomePage() {
   return (
-    <div className="flex h-dvh flex-col">
-      <TopBar />
+    <AppFrame>
       <Chat />
-    </div>
+    </AppFrame>
   );
 }

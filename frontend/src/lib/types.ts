@@ -21,6 +21,16 @@ export const ALLERGENS = [
 ];
 export const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Pune", "Chennai"];
 
+/** "vegetarian", "Jain": the diet inside a sentence. */
+export const dietWord = (diet: Diet) =>
+  diet === "jain" ? "Jain" : DIETS.find((item) => item.value === diet)!.label.toLowerCase();
+
+/** "peanuts and soy", or an empty text. */
+export function allergenWords(allergens: string[]): string {
+  const labels = ALLERGENS.filter((item) => allergens.includes(item.value)).map((item) => item.label.toLowerCase());
+  return new Intl.ListFormat("en-IN").format(labels);
+}
+
 export interface Profile {
   name: string | null;
   diet: Diet;
@@ -65,6 +75,44 @@ export interface Order {
   history: { status: OrderStatus; at: string }[];
 }
 
+export interface Dish {
+  id: string;
+  name: string;
+  price: number;
+  vegType: VegType;
+  spiceLevel: number;
+  rating: number;
+  allergens: string[];
+  etaMinutes: number | null;
+}
+
+export interface Restaurant {
+  id: string;
+  name: string;
+  cuisine: string;
+  city: string;
+  rating: number;
+  isOpen: boolean;
+  openHours: string;
+  distanceKm: number;
+}
+
+export interface SearchHit extends Restaurant {
+  etaMinutes: number;
+  matchCount: number;
+  dishes: Dish[];
+}
+
+export interface SearchResult {
+  restaurants: SearchHit[];
+  noMatch?: { reason: string; alternatives: SearchHit[] };
+}
+
+export interface Menu {
+  restaurant: Restaurant & { deliversToYou: boolean };
+  dishes: (Dish & { suitable: boolean; problems: string[] })[];
+}
+
 export interface Suggestions {
   greeting: string;
   chips: { label: string; prompt: string }[];
@@ -90,8 +138,7 @@ export function toolCallsOf(message: ChatMessage): ToolCall[] {
             name: part.toolName,
             running: part.state === "input-streaming" || part.state === "input-available",
             input: (part.input ?? {}) as Record<string, any>,
-            output:
-              part.state === "output-error" ? { error: { message: part.errorText } } : (part.output as any),
+            output: part.state === "output-error" ? { error: { message: part.errorText } } : (part.output as any),
           },
         ]
       : [],

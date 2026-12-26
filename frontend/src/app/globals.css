@@ -21,6 +21,7 @@
 
   --animate-ticket-nudge: ticket-nudge 600ms ease-out;
   --animate-ticket-drop: ticket-drop 700ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  --animate-plates-in: plates-in 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-stamp: stamp 380ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
   --animate-listening: listening 1.2s ease-in-out infinite;
 
@@ -34,6 +35,10 @@
   @keyframes ticket-drop {
     from { transform: translateY(-60%); opacity: 0; }
     to { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes plates-in {
+    from { transform: translateX(70%); }
+    to { transform: translateX(0); }
   }
   @keyframes stamp {
     from { transform: rotate(-9deg) scale(2.2); opacity: 0; }

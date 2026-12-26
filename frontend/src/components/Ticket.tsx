@@ -2,7 +2,7 @@
 
 import { Minus, Plus, UsersRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { ApiError, api, errorText, rupees } from "@/lib/api";
+import { ApiError, api, errorText, rupees, toYou } from "@/lib/api";
 import type { Cart, CartLine, Order } from "@/lib/types";
 
 /** The live cart, as a kitchen order ticket hanging from the rail. */
@@ -66,7 +66,7 @@ export function CartTicket({
     return (
       <div className="ticket-paper origin-top px-5 pt-5">
         <h2 className="text-2xl">Your ticket is empty</h2>
-        <p className="mt-1 text-kokum-soft">Tell Genie what you feel like eating and the dishes appear here.</p>
+        <p className="mt-1 text-kokum-soft">Tell Genie what you feel like eating, or pick dishes under Restaurants.</p>
       </div>
     );
   }
@@ -118,7 +118,7 @@ export function CartTicket({
           , as you asked
         </p>
       )}
-      {[error, ...cart.problems.map((problem) => problem.message)].filter(Boolean).map((text) => (
+      {[error, ...cart.problems.map((problem) => toYou(problem.message))].filter(Boolean).map((text) => (
         <p key={text} role="alert" className="mt-2 rounded-md bg-mirchi-soft px-3 py-2 text-[0.95rem] text-mirchi">
           {text}
         </p>
@@ -142,7 +142,13 @@ export function CartTicket({
       {shared && (
         <div className="mt-2 text-[0.95rem]">
           <p>Link copied. Friends can add dishes that fit your diet and allergies. Only you can order.</p>
-          <input readOnly aria-label="Group order link" value={shared} onFocus={(e) => e.target.select()} className="field mt-1 text-sm" />
+          <input
+            readOnly
+            aria-label="Group order link"
+            value={shared}
+            onFocus={(e) => e.target.select()}
+            className="field mt-1 text-sm"
+          />
         </div>
       )}
     </div>

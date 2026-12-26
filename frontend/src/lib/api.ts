@@ -19,11 +19,16 @@ export async function api<T>(path: string, options: { method?: string; body?: ob
   if (!response.ok) {
     // The session ended. On the login page itself, 401 means a wrong password.
     if (response.status === 401 && !path.startsWith("/auth")) window.location.assign("/login");
-    throw new ApiError(data?.error?.code, data?.error?.message ?? "Something went wrong. Try again.");
+    throw new ApiError(data?.error?.code, toYou(data?.error?.message ?? "Something went wrong. Try again."));
   }
   return data as T;
 }
 
+/** The backend writes for people and for AI models: "the user's budget" is "your budget" on a page. */
+export const toYou = (text: string) =>
+  text.replaceAll("the user's", "your").replaceAll("the user asks", "you ask").replaceAll("the user", "you");
+
 export const rupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
 
-export const errorText = (error: unknown) => (error instanceof Error ? error.message : "Something went wrong. Try again.");
+export const errorText = (error: unknown) =>
+  error instanceof Error ? error.message : "Something went wrong. Try again.";

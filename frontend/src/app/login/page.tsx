@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { DishArt } from "@/components/DishArt";
 import { VegMark } from "@/components/VegMark";
 import { isLoggedIn } from "@/lib/session";
 import { LoginForm } from "./LoginForm";
@@ -7,13 +8,20 @@ export default async function LoginPage() {
   if (await isLoggedIn()) redirect("/");
   return (
     <main className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
-      <section className="bg-leaf text-white">
+      <section className="overflow-hidden bg-leaf text-white">
         <div aria-hidden className="h-5 border-b-4 border-leaf-dark bg-steel-line" />
         <div className="mx-auto flex max-w-xl flex-col px-6 pb-10 sm:px-10 lg:min-h-[calc(100dvh-1.25rem)]">
           <ExampleTicket />
-          <h1 className="mt-10 text-6xl sm:text-8xl lg:mt-auto">Say it. Genie orders it.</h1>
+          {/* Plates on their way out of the kitchen, past the edge of the panel. */}
+          <div aria-hidden className="mt-4 -mr-72 flex animate-plates-in gap-3 lg:mt-auto">
+            {["Mysore Masala Dosa", "Hyderabadi Chicken Biryani", "Dal Makhani", "Gulab Jamun"].map((dish) => (
+              <DishArt key={dish} name={dish} className="size-24 sm:size-44 lg:size-[min(27vh,14rem)]" />
+            ))}
+          </div>
+          <h1 className="mt-4 text-5xl sm:mt-6 sm:text-8xl">Say it. Genie orders it.</h1>
           <p className="mt-4 max-w-md text-lg text-leaf-soft">
-            Genie by Twiggy knows your diet, your allergies and your budget. It shows you the bill and waits for your yes.
+            Genie by Twiggy knows your diet, your allergies and your budget. It shows you the bill and waits for your
+            yes.
           </p>
         </div>
       </section>

@@ -2,29 +2,34 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
-import { ArrowDown, MessageSquarePlus, ReceiptText, X } from "lucide-react";
+import { ArrowDown, MessageSquarePlus } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, errorText, rupees } from "@/lib/api";
+import { takeForGenie } from "@/lib/handoff";
 import {
-  ALLERGENS,
-  DIETS,
+  allergenWords,
+  dietWord,
   pendingPreview,
   textOf,
   toolCallsOf,
   type Cart,
   type ChatMessage,
+  type Dish,
   type Order,
   type Profile,
+  type SearchResult,
   type Suggestions,
 } from "@/lib/types";
-import { useLive } from "@/lib/useLive";
+import { useTicket } from "@/lib/useTicket";
 import { useVoice, type VoiceLanguage } from "@/lib/useVoice";
+import { distinctDishes } from "@/lib/dishes";
 import { Composer } from "./Composer";
 import { ConfirmCard } from "./ConfirmCard";
+import { DishArt } from "./DishArt";
 import { DishPicks } from "./DishPicks";
 import { OrderTracker, STATUS_NEWS } from "./OrderTracker";
-import { CartTicket, OrderTicket, PastOrders } from "./Ticket";
+import { TicketButton, TicketPanel } from "./TicketPanel";
 import { ToolTrace } from "./ToolTrace";
 
 interface Conversation {
@@ -44,6 +49,11 @@ interface Start extends Conversation {
   orders: Order[];
   profile: Profile;
   suggestions: Suggestions;
+  popular: PopularDish[];
+}
+
+interface PopularDish extends Dish {
+  restaurantName: string;
 }
 
 /** Loads everything once, then opens the conversation. */
@@ -54,14 +64,15 @@ export function Chat() {
   const load = useCallback(async () => {
     setError("");
     try {
-      const [conversation, cart, orders, profile, suggestions] = await Promise.all([
+      const [conversation, cart, orders, profile, suggestions, search] = await Promise.all([
         api<Conversation>("/chat"),
         api<Cart>("/cart"),
         api<Order[]>("/orders"),
         api<Profile>("/profile"),
         api<Suggestions>("/chat/suggestions"),
+        api<SearchResult>("/restaurants"),
       ]);
-      setStart({ ...conversation, cart, orders, profile, suggestions });
+      setStart({ ...conversation, cart, orders, profile, suggestions, popular: pickPopular(search) });
     } catch (cause) {
       setError(errorText(cause));
     }
@@ -97,12 +108,16 @@ export function Chat() {
 
 function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise<void> }) {
   const { conversationId, profile, suggestions } = start;
-  const [cart, setCart] = useState(start.cart);
-  const [orders, setOrders] = useState(start.orders);
   const [news, setNews] = useState<NewsItem[]>([]);
   const [draft, setDraft] = useState("");
   const [language, setLanguage] = useState<VoiceLanguage>("en-IN");
   const [speaking, setSpeaking] = useState(false);
+  const lastMessageId = useRef<string | undefined>(undefined);
+  const ticket = useTicket(start, (event) => {
+    const text = event.type === "order" && STATUS_NEWS[event.status as Order["status"]];
+    if (text) setNews((old) => [...old, { id: crypto.randomUUID(), after: lastMessageId.current ?? "", text }]);
+  });
+  const { cart, orders, refresh } = ticket;
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const ticketSheet = useRef<HTMLDialogElement>(null);
 
@@ -116,16 +131,6 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
         }),
       }),
   );
-
-  const refresh = useCallback(async () => {
-    // A failed refresh is not worth an error: the next event brings another.
-    const [nextCart, nextOrders] = await Promise.all([
-      api<Cart>("/cart").catch(() => null),
-      api<Order[]>("/orders").catch(() => null),
-    ]);
-    if (nextCart) setCart(nextCart);
-    if (nextOrders) setOrders(nextOrders);
-  }, []);
 
   const answerAloud = useRef(false);
   const voice = useVoice((text) => {
@@ -168,19 +173,15 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
     }
   }
 
-  const lastMessageId = useRef<string | undefined>(undefined);
   useEffect(() => {
     lastMessageId.current = lastMessage?.id;
   });
-  useLive(
-    "/api/events",
-    (event) => {
-      void refresh();
-      const text = event.type === "order" && STATUS_NEWS[event.status as Order["status"]];
-      if (text) setNews((old) => [...old, { id: crypto.randomUUID(), after: lastMessageId.current ?? "", text }]);
-    },
-    refresh,
-  );
+
+  // Something the user asked for on another page.
+  useEffect(() => {
+    const text = takeForGenie();
+    if (text) void sendMessage({ text });
+  }, [sendMessage]);
 
   // Follow the conversation, unless the user scrolled up to read.
   const scroller = useRef<HTMLDivElement>(null);
@@ -190,46 +191,21 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
     if (element) element.scrollTop = element.scrollHeight;
   }, []);
   const content = useRef<HTMLDivElement>(null);
+  const hasMessages = messages.length > 0;
   useEffect(() => {
-    if (!atBottom || !content.current) return;
+    if (!hasMessages || !atBottom || !content.current) return;
     const observer = new ResizeObserver(toBottom);
     observer.observe(content.current);
     return () => observer.disconnect();
-  }, [atBottom, toBottom]);
+  }, [hasMessages, atBottom, toBottom]);
 
   const preview = busy ? null : pendingPreview(lastMessage);
   const previewIsStale = preview && preview.total !== cart.total;
   const lastCalls = lastMessage ? toolCallsOf(lastMessage) : [];
   const canPick =
-    !busy && lastMessage?.role === "assistant" && !lastCalls.some((call) => call.name === "add_to_cart" && !call.output?.error);
-  const activeOrder = orders.find((order) => !["DELIVERED", "CANCELLED"].includes(order.status));
-  const shownOrder = activeOrder ?? (cart.items.length === 0 ? orders[0] : undefined);
-  const count = cart.items.reduce((total, line) => total + line.quantity, 0);
-
-  const tickets = (
-    <div className="space-y-5">
-      {(cart.items.length > 0 || !shownOrder) && (
-        <CartTicket
-          cart={cart}
-          onCart={setCart}
-          busy={busy}
-          onReview={() => {
-            ticketSheet.current?.close();
-            send("Show me the order preview");
-          }}
-        />
-      )}
-      {shownOrder && <OrderTicket key={shownOrder.id} order={shownOrder} />}
-      <PastOrders
-        orders={orders.filter((order) => order !== shownOrder && order.status === "DELIVERED").slice(0, 3)}
-        busy={busy}
-        onAgain={(text) => {
-          ticketSheet.current?.close();
-          send(text);
-        }}
-      />
-    </div>
-  );
+    !busy &&
+    lastMessage?.role === "assistant" &&
+    !lastCalls.some((call) => call.name === "add_to_cart" && !call.output?.error);
 
   return (
     <div className="flex min-h-0 flex-1">
@@ -240,8 +216,8 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
           className="flex-1 overflow-y-auto"
         >
           <div ref={content} className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
-            {messages.length === 0 ? (
-              <Welcome suggestions={suggestions} profile={profile} onPick={send} />
+            {!hasMessages ? (
+              <Welcome suggestions={suggestions} profile={profile} popular={start.popular} onPick={send} />
             ) : (
               <>
                 <h1 className="sr-only">Chat with Genie</h1>
@@ -304,7 +280,7 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
           </div>
         </div>
 
-        {!atBottom && (
+        {hasMessages && !atBottom && (
           <button
             aria-label="Go to the latest message"
             onClick={toBottom}
@@ -314,18 +290,7 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
           </button>
         )}
 
-        {/* On phones the ticket opens from here. */}
-        <button
-          onClick={() => ticketSheet.current?.showModal()}
-          className="mx-4 mb-2 flex items-center gap-2 rounded-lg bg-leaf-dark px-4 pt-2.5 pb-2 text-left text-white lg:hidden"
-        >
-          <ReceiptText size={18} aria-hidden />
-          <span className="flex-1">
-            {count > 0 ? `${count} ${count === 1 ? "dish" : "dishes"} on your ticket` : activeOrder ? `Your order from ${activeOrder.restaurant.name}` : "Your ticket is empty"}
-          </span>
-          {count > 0 && <span className="font-sign text-xl font-semibold">{rupees(cart.total)}</span>}
-        </button>
-
+        <TicketButton ticket={ticket} sheet={ticketSheet} />
         <Composer
           inputRef={inputRef}
           value={draft}
@@ -343,27 +308,7 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
         />
       </main>
 
-      <aside aria-label="Your ticket" className="hidden w-[25rem] shrink-0 overflow-y-auto bg-leaf px-6 pb-8 lg:block">
-        {/* The steel rail the kitchen hangs its tickets from. */}
-        <div aria-hidden className="sticky top-0 z-10 -mx-6 mb-0 h-5 border-b-4 border-leaf-dark bg-steel-line" />
-        {tickets}
-      </aside>
-
-      <dialog
-        ref={ticketSheet}
-        aria-label="Your ticket"
-        onClick={(event) => event.target === event.currentTarget && event.currentTarget.close()}
-        className="mt-auto mb-0 max-h-[85dvh] w-full max-w-none overflow-y-auto bg-leaf px-4 pb-6 text-kokum backdrop:bg-kokum/60 lg:hidden"
-      >
-        <button
-          aria-label="Close the ticket"
-          onClick={() => ticketSheet.current?.close()}
-          className="ml-auto flex size-12 items-center justify-center text-white"
-        >
-          <X size={24} aria-hidden />
-        </button>
-        {tickets}
-      </dialog>
+      <TicketPanel ticket={ticket} busy={busy} onSay={send} sheet={ticketSheet} />
     </div>
   );
 }
@@ -377,7 +322,10 @@ function Reply({ message, orders }: { message: ChatMessage; orders: Order[] }) {
       <ToolTrace calls={calls} />
       <div className="text-[1.08rem] whitespace-pre-wrap">{textOf(message).replaceAll("**", "")}</div>
       {order && (
-        <section aria-label="Live order" className="mt-3 rounded-lg border-[1.5px] border-steel-line bg-white px-2 py-4 sm:px-4">
+        <section
+          aria-label="Live order"
+          className="mt-3 rounded-lg border-[1.5px] border-steel-line bg-white px-2 py-4 sm:px-4"
+        >
           <OrderTracker order={order} />
         </section>
       )}
@@ -394,23 +342,31 @@ function News({ items }: { items: NewsItem[] }) {
   ));
 }
 
+const POPULAR = 4;
+
+/** The best dish of the best restaurants, without showing the same dish twice. */
+function pickPopular({ restaurants }: SearchResult): PopularDish[] {
+  const best = restaurants.map(({ name, dishes }) => ({ ...dishes[0]!, restaurantName: name }));
+  return distinctDishes(best).slice(0, POPULAR);
+}
+
 function Welcome({
   suggestions,
   profile,
+  popular,
   onPick,
 }: {
   suggestions: Suggestions;
   profile: Profile;
+  popular: PopularDish[];
   onPick: (text: string) => void;
 }) {
-  const diet = DIETS.find((item) => item.value === profile.diet)?.label.toLowerCase();
-  const avoided = ALLERGENS.filter((item) => profile.allergens.includes(item.value)).map((item) => item.label.toLowerCase());
+  const avoided = allergenWords(profile.allergens);
   return (
-    <section className="pt-[8vh]">
+    <section className="pt-[4vh]">
       <h1 className="max-w-xl text-5xl sm:text-6xl">{suggestions.greeting}</h1>
       <p className="mt-3 max-w-lg text-lg">
-        Genie shows you {diet === "jain" ? "Jain" : diet} dishes{" "}
-        {avoided.length > 0 && `without ${new Intl.ListFormat("en-IN").format(avoided)} `}
+        Genie shows you {dietWord(profile.diet)} dishes {avoided && `without ${avoided} `}
         that deliver in {profile.city}.{" "}
         <Link href="/profile" className="text-leaf underline underline-offset-4">
           Change this
@@ -425,7 +381,31 @@ function Welcome({
           </li>
         ))}
       </ul>
-      <p className="mt-6 text-kokum-soft">Or say it your way: “kuch teekha khana hai, 300 ke andar”</p>
+      <p className="mt-5 text-kokum-soft">Or say it your way: “kuch teekha khana hai, 300 ke andar”</p>
+      {popular.length > 0 && (
+        <>
+          <h2 className="mt-9 text-2xl">Top rated near you</h2>
+          <ul className="-mx-4 mt-3 flex gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-4 sm:px-0">
+            {popular.map((dish) => (
+              <li key={dish.id} className="w-34 shrink-0 sm:w-auto">
+                <button
+                  onClick={() => onPick(`I'd like the ${dish.name} from ${dish.restaurantName}`)}
+                  className="group block w-full rounded-lg text-left"
+                >
+                  <DishArt
+                    name={dish.name}
+                    className="w-full max-w-36 transition-transform duration-200 group-hover:rotate-12"
+                  />
+                  <span className="mt-2 block leading-snug font-semibold">{dish.name}</span>
+                  <span className="block text-[0.95rem] text-kokum-soft">
+                    {rupees(dish.price)}, {dish.restaurantName}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </section>
   );
 }
@@ -435,6 +415,8 @@ function readError(error: Error): string {
   try {
     return JSON.parse(error.message).error.message;
   } catch {
-    return /fetch|network/i.test(error.message) ? "You seem to be offline. Check your connection and try again." : error.message;
+    return /fetch|network/i.test(error.message)
+      ? "You seem to be offline. Check your connection and try again."
+      : error.message;
   }
 }
