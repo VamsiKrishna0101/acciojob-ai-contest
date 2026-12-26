@@ -27,9 +27,34 @@ The project has three parts: a food ordering **backend**, an **MCP server** that
 
 ## Eval results
 
-First full run with Gemini: 39 of 40 intents, 1 constraint violation, now fixed. See
-[the results](backend/evals/results/first-run.md) and
-[what changed](ARCHITECTURE.md#three-failures-and-what-changed).
+All 40 sample intents, played over HTTP against the real agent with Gemini on 2026-12-26. These are all
+the full runs we did, not only the best one:
+
+| Metric | Run 1 | Run 2 | Run 3 (this code) |
+|---|---|---|---|
+| Task success | 39 of 40 | 32 of 40 | **40 of 40 (100%)** |
+| Constraint violations | 1 | 0 | **0** |
+| Tool calls per intent | 2.7 | 2.6 | 2.5 |
+| Reply time, median (95th percentile) | 3.6 s (10.4 s) | 2.7 s (7.3 s) | 1.9 s (18.9 s) |
+| Cost per intent, at paid prices | $0.0051 | $0.0048 | $0.0042 |
+
+- **Run 1:** the model raised the user's spending limit by itself. Code now prevents that.
+- **Run 2:** a prompt change made Genie answer some English messages in Hinglish. Code now decides the language, and the
+  judge checks it. The judge of that day reported 38 of 40; 32 is the same run with the new check.
+
+[What failed and what changed](ARCHITECTURE.md#three-failures-and-what-changed) · every intent:
+[run 1](backend/evals/results/first-run.md), [run 2](backend/evals/results/second-run.md),
+[run 3](backend/evals/results/latest.md)
+
+How to read run 3:
+
+- **The backup models did most of it** (gemini-3.5-flash-lite: 21, gemini-3.1-flash-lite: 51, gemini-2.5-flash: 2). After three full runs in a day,
+  the main model hit Gemini's free limit, and Genie moved to the next one. No intent had to be restarted. The slowest replies
+  are the ones that waited 15 seconds for a model before trying another.
+- **Intent 34 is judged by our own rule.** It asks for a dessert under ₹150 in Hyderabad, but the cheapest safe dish there
+  costs ₹184. No order can be right, so the judge expects no order and an honest explanation.
+- **It is not a promise of 100%.** These are the intents we developed against, and only 13 of the 40 texts are different.
+  Expect lower numbers on new requests.
 
 ## Run it
 
@@ -118,6 +143,9 @@ The first two also run in GitHub Actions on every push.
    `BACKEND_URL` with the Render address, without a slash at the end.
 
 Render's free plan sleeps after 15 minutes without traffic, and the next request then takes about a minute.
+
+Gemini's free plan has a limit per minute and per day, and a few eval runs use it up. For a demo that has to work, use a
+key with billing turned on. A request costs about half a cent.
 
 ## API
 
