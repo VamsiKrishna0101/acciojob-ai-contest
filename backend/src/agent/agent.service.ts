@@ -1,2 +1,91 @@
-// TODO (step 5): service for Genie chat.
-export {};
+import { convertToModelMessages, isStepCount, streamText, toUIMessageStream } from "ai";
+import { viewCart } from "../cart/cart.service.js";
+import { AppError } from "../middleware/errors.js";
+import { getFavourites } from "../orders/orders.service.js";
+import { getProfile } from "../profile/profile.service.js";
+import { createGate } from "./agent.gate.js";
+import { createModel } from "./agent.model.js";
+import { buildPrompt } from "./agent.prompt.js";
+import * as agentRepository from "./agent.repository.js";
+import { buildSuggestions } from "./agent.suggestions.js";
+import { connectTools } from "./agent.tools.js";
+import type { ChatInput, ChatMessage, Conversation, Suggestions } from "./agent.types.js";
+
+const HISTORY_LIMIT = 20;
+/** Upper bounds on what one message can cost. */
+const MAX_STEPS = 10;
+const MAX_OUTPUT_TOKENS = 1500;
+
+export async function getConversation(userId: string): Promise<Conversation> {
+  const id = await agentRepository.findLatestConversation(userId);
+  if (!id) return startConversation(userId);
+  return { conversationId: id, messages: await agentRepository.findMessages(id, 100) };
+}
+
+export async function startConversation(userId: string): Promise<Conversation> {
+  return { conversationId: await agentRepository.createConversation(userId), messages: [] };
+}
+
+export async function getSuggestions(userId: string): Promise<Suggestions> {
+  const [profile, favourites] = await Promise.all([getProfile(userId), getFavourites(userId)]);
+  return buildSuggestions(profile, favourites[0]);
+}
+
+/** Answers one message. Returns a stream of text and tool calls for the web app. */
+export async function chat(userId: string, token: string, { conversationId, message }: ChatInput) {
+  if (!(await agentRepository.ownsConversation(userId, conversationId))) {
+    throw new AppError(404, "CONVERSATION_NOT_FOUND", "Conversation not found.");
+  }
+  const model = createModel();
+  const startedAt = Date.now();
+  const [history, profile, cart, favourites] = await Promise.all([
+    agentRepository.findMessages(conversationId, HISTORY_LIMIT),
+    getProfile(userId),
+    viewCart(userId),
+    getFavourites(userId),
+  ]);
+
+  const userMessage: ChatMessage = {
+    id: crypto.randomUUID(),
+    role: "user",
+    parts: [{ type: "text", text: message }],
+  };
+  await agentRepository.saveMessage(conversationId, userMessage);
+  const messages = [...history, userMessage];
+
+  const { tools, close } = await connectTools(token, createGate(history, message));
+  const result = streamText({
+    model,
+    instructions: buildPrompt({ profile, cart, favourites }),
+    messages: await convertToModelMessages(messages, { tools, ignoreIncompleteToolCalls: true }),
+    tools,
+    stopWhen: isStepCount(MAX_STEPS),
+    maxOutputTokens: MAX_OUTPUT_TOKENS,
+    temperature: 0.2,
+    onError: ({ error }) => console.error("Genie failed:", error),
+  });
+
+  return toUIMessageStream<typeof tools, ChatMessage>({
+    stream: result.stream,
+    tools,
+    originalMessages: messages,
+    generateMessageId: () => crypto.randomUUID(),
+    messageMetadata: ({ part }) => {
+      if (part.type === "finish-step") return { model: part.response.modelId };
+      if (part.type === "finish") {
+        return {
+          inputTokens: part.totalUsage.inputTokens,
+          outputTokens: part.totalUsage.outputTokens,
+          durationMs: Date.now() - startedAt,
+        };
+      }
+    },
+    onError: () => "Genie is having trouble right now. Nothing was ordered in this step. Please try again.",
+    onEnd: async ({ responseMessage }) => {
+      await close();
+      if (responseMessage.parts.length > 0) {
+        await agentRepository.saveMessage(conversationId, responseMessage);
+      }
+    },
+  });
+}

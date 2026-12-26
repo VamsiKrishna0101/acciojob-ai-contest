@@ -9,6 +9,16 @@ try {
 const envSchema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   PORT: z.coerce.number().int().positive().default(4000),
+  /** Where Genie finds our MCP server. By default, this same process. */
+  MCP_URL: z.url().optional(),
+  /** Any OpenAI-compatible API: Gemini (default), Groq, OpenRouter... */
+  LLM_BASE_URL: z.url().default("https://generativelanguage.googleapis.com/v1beta/openai"),
+  LLM_API_KEY: z.string().optional(),
+  /** Tried in order: if one is overloaded, the next one answers. */
+  LLM_MODELS: z
+    .string()
+    .default("gemini-3.5-flash-lite,gemini-2.5-flash")
+    .transform((text) => text.split(",").map((name) => name.trim()).filter(Boolean)),
   /** How long the simulator keeps an order in each status. */
   ORDER_STEP_SECONDS: z.coerce.number().positive().default(30),
 });

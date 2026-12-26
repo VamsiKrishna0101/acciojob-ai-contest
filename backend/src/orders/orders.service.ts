@@ -3,6 +3,8 @@ import * as cartRepository from "../cart/cart.repository.js";
 import { assertAllowed, budgetWarnings, loadCartState, resetCart, toLines } from "../cart/cart.service.js";
 import type { CartState } from "../cart/cart.types.js";
 import { db, type DbClient } from "../db/client.js";
+import { publish } from "../events/events.js";
+import * as groupRepository from "../group/group.repository.js";
 import { AppError } from "../middleware/errors.js";
 import { HIGH_VALUE_LIMIT } from "../policy/policy.service.js";
 import { getProfile } from "../profile/profile.service.js";
@@ -12,6 +14,7 @@ import { CANCELLABLE, type OrderPreview, type OrderSummary, type OrderView } fro
 
 const CONFIRMATION_MINUTES = 10;
 const HISTORY_LIMIT = 20;
+const FAVOURITES_LIMIT = 5;
 
 /** Checks the cart and returns a confirmation id for exactly what is in it now. */
 export async function previewOrder(userId: string): Promise<OrderPreview> {
@@ -76,6 +79,7 @@ export async function placeOrder(userId: string, confirmationId: string): Promis
       tx,
     );
     await resetCart(cart.id, tx);
+    await groupRepository.closeLinks(userId, tx);
     return { orderId };
   });
 
@@ -88,6 +92,8 @@ export async function placeOrder(userId: string, confirmationId: string): Promis
       result.secondPreview,
     );
   }
+  publish(userId, { type: "cart" });
+  publish(userId, { type: "order", orderId: result.orderId, status: "PLACED" });
   return getOrder(userId, result.orderId);
 }
 
@@ -116,7 +122,13 @@ export async function cancelOrder(userId: string, orderId: string): Promise<Orde
     const { status } = await getOrder(userId, orderId);
     throw new AppError(409, "CANNOT_CANCEL", `An order that is ${status} can no longer be cancelled.`);
   }
+  publish(userId, { type: "order", orderId: order.id, status: "CANCELLED" });
   return getOrder(userId, orderId);
+}
+
+/** Preference memory: what this user usually orders. */
+export async function getFavourites(userId: string) {
+  return ordersRepository.findFavourites(userId, FAVOURITES_LIMIT);
 }
 
 const isUuid = (text: string) => z.guid().safeParse(text).success;

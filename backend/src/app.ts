@@ -1,7 +1,10 @@
 import express from "express";
+import { agentRoutes } from "./agent/agent.routes.js";
 import { authRoutes } from "./auth/auth.routes.js";
 import { cartRoutes } from "./cart/cart.routes.js";
 import { catalogRoutes } from "./catalog/catalog.routes.js";
+import { eventsRoutes } from "./events/events.routes.js";
+import { groupRoutes } from "./group/group.routes.js";
 import { mcpRoutes } from "./mcp/mcp.routes.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
 import { ordersRoutes } from "./orders/orders.routes.js";
@@ -23,6 +26,9 @@ export function createApp() {
   app.use("/api/restaurants", catalogRoutes);
   app.use("/api/cart", cartRoutes);
   app.use("/api/orders", ordersRoutes);
+  app.use("/api/group", groupRoutes);
+  app.use("/api/events", eventsRoutes);
+  app.use("/api/chat", agentRoutes);
   app.use("/mcp", mcpRoutes);
 
   app.use(notFound);

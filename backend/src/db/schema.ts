@@ -51,6 +51,7 @@ const userId = () =>
 
 export const profiles = pgTable("profiles", {
   userId: userId().primaryKey(),
+  name: text(),
   diet: dietEnum().notNull(),
   allergens: allergenList(),
   budget: integer(),
@@ -224,6 +225,42 @@ export const orderEvents = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index().on(t.orderId, t.createdAt)],
+);
+
+// ---------- Group orders ----------
+
+/** A link the host shares so friends can add dishes to the host's cart. */
+export const groupLinks = pgTable(
+  "group_links",
+  {
+    id: id(),
+    hostId: userId(),
+    /** Long and random: whoever has the link can add dishes, but never order. */
+    code: text().notNull().unique(),
+    expiresAt: time().notNull(),
+    /** Set when the host orders. */
+    closedAt: time(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.hostId)],
+);
+
+/** Who added what, only to show in the UI. The cart itself is in cart_items. */
+export const groupItems = pgTable(
+  "group_items",
+  {
+    id: id(),
+    linkId: uuid()
+      .notNull()
+      .references(() => groupLinks.id, { onDelete: "cascade" }),
+    guestName: text().notNull(),
+    dishId: text()
+      .notNull()
+      .references(() => dishes.id),
+    quantity: integer().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.linkId)],
 );
 
 // ---------- Genie chat ----------

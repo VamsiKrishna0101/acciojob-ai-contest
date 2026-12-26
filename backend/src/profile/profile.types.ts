@@ -37,6 +37,7 @@ export const rupeesSchema = z.number().int().positive().max(1_000_000);
 
 export const profileSchema = z
   .object({
+    name: z.string().trim().max(50).nullish().transform((name) => name || null),
     diet: dietSchema,
     allergens: allergensSchema.default([]),
     budget: rupeesSchema.nullish().transform((budget) => budget ?? null),

@@ -39,6 +39,7 @@ export async function createEvalToken({ budget, ...profile }: EvalProfile): Prom
       userId,
       {
         ...profile,
+        name: null,
         budget: budget ?? null,
         address: `City centre, ${profile.city}`,
         ...CITY_CENTRES[profile.city],

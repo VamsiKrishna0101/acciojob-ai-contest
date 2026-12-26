@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import * as catalogRepository from "../catalog/catalog.repository.js";
 import { etaMinutes } from "../catalog/eta.js";
 import { db, type DbClient } from "../db/client.js";
+import { publish } from "../events/events.js";
 import { AppError } from "../middleware/errors.js";
 import { checkCart } from "../policy/policy.service.js";
 import type { Violation } from "../policy/policy.types.js";
@@ -23,7 +24,7 @@ export async function changeItem(userId: string, change: CartChange): Promise<Ca
   // apply to the next one.
   await saveLimits(userId, change);
 
-  return db.transaction(async (tx) => {
+  const view = await db.transaction(async (tx) => {
     const cart = await cartRepository.lockCart(userId, tx);
     const items = await cartRepository.findItems(cart.id, tx);
     const current = items.find((item) => item.dishId === change.dishId)?.quantity ?? 0;
@@ -61,6 +62,8 @@ export async function changeItem(userId: string, change: CartChange): Promise<Ca
     }
     return buildView(userId, { ...cart, restaurantId }, tx);
   });
+  publish(userId, { type: "cart" });
+  return view;
 }
 
 /** Empties the cart and forgets the limits given in chat. */
@@ -68,6 +71,7 @@ export async function clearCart(userId: string): Promise<CartView> {
   await db.transaction(async (tx) => {
     await resetCart((await cartRepository.lockCart(userId, tx)).id, tx);
   });
+  publish(userId, { type: "cart" });
   return toView(null, null, null);
 }
 

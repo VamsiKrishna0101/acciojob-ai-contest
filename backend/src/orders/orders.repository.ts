@@ -1,6 +1,6 @@
-import { and, desc, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, lte, ne, sql } from "drizzle-orm";
 import { db, type DbClient } from "../db/client.js";
-import { orderEvents, orderItems, orderPreviews, orders, restaurants } from "../db/schema.js";
+import { dishes, orderEvents, orderItems, orderPreviews, orders, restaurants } from "../db/schema.js";
 import type { OrderStatus } from "./orders.types.js";
 
 // ---------- Previews ----------
@@ -65,6 +65,28 @@ export async function findOrders(userId: string, options: { id?: string; limit: 
   }));
 }
 
+/** The dishes this user orders most, with the restaurant they come from. */
+export function findFavourites(userId: string, limit: number) {
+  const timesOrdered = count();
+  return db
+    .select({
+      dishId: dishes.id,
+      dishName: dishes.name,
+      price: dishes.price,
+      restaurantId: restaurants.id,
+      restaurantName: restaurants.name,
+      timesOrdered,
+    })
+    .from(orderItems)
+    .innerJoin(orders, eq(orderItems.orderId, orders.id))
+    .innerJoin(dishes, eq(orderItems.dishId, dishes.id))
+    .innerJoin(restaurants, eq(dishes.restaurantId, restaurants.id))
+    .where(and(eq(orders.userId, userId), ne(orders.status, "CANCELLED"), eq(restaurants.isOpen, true)))
+    .groupBy(dishes.id, restaurants.id)
+    .orderBy(desc(timesOrdered), desc(sql`max(${orders.createdAt})`))
+    .limit(limit);
+}
+
 /** Checks the status in the same statement, so it can't race with the simulator. */
 export async function cancelOrder(id: string, userId: string, allowed: OrderStatus[], tx: DbClient) {
   const cancelled = await tx
@@ -80,7 +102,7 @@ export async function cancelOrder(id: string, userId: string, allowed: OrderStat
 /** Skips rows locked elsewhere, so two server instances never move the same order. */
 export function lockDueOrders(limit: number, tx: DbClient) {
   return tx
-    .select({ id: orders.id, status: orders.status, dueAt: orders.nextStatusAt })
+    .select({ id: orders.id, userId: orders.userId, status: orders.status, dueAt: orders.nextStatusAt })
     .from(orders)
     .where(lte(orders.nextStatusAt, sql`now()`))
     .orderBy(orders.nextStatusAt)
