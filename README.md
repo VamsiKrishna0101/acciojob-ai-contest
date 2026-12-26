@@ -56,6 +56,7 @@ the full runs we did, not only the best one:
 
 How to read run 3:
 
+- **It was made before the last prompt change**, which tells Genie what the city has on offer.
 - **The backup models did most of it** (gemini-3.5-flash-lite: 21, gemini-3.1-flash-lite: 51, gemini-2.5-flash: 2). After three full runs in a day,
   the main model hit Gemini's free limit, and Genie moved to the next one. No intent had to be restarted. The slowest replies
   are the ones that waited 15 seconds for a model before trying another.

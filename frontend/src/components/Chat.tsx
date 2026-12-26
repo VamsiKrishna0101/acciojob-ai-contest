@@ -3,7 +3,7 @@
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { ArrowDown, SquarePen } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, errorText } from "@/lib/api";
 import { boardOf, pickDishes, type BoardDish } from "@/lib/board";
 import { takeForGenie } from "@/lib/handoff";
@@ -19,11 +19,11 @@ import {
 import { useCart } from "@/lib/useCart";
 import { useVoice, type VoiceLanguage } from "@/lib/useVoice";
 import { CartBar } from "./CartBar";
+import { ChatLayout } from "./ChatLayout";
 import { Composer } from "./Composer";
 import { Conversation, type NewsItem } from "./Conversation";
 import { DishGridLoading } from "./DishGrid";
 import { FoodBoard } from "./FoodBoard";
-import { TopBar } from "./Navigation";
 import { STATUS_NEWS } from "./OrderTracker";
 
 interface SavedChat {
@@ -74,7 +74,7 @@ export function Chat() {
 
   if (start) return <ChatRoom key={start.conversationId} start={start} onNewChat={startNewChat} />;
   return (
-    <Split
+    <ChatLayout
       chat={
         <div className="flex-1 space-y-3 p-4 lg:p-7">
           {error ? (
@@ -102,29 +102,6 @@ export function Chat() {
         </div>
       }
     />
-  );
-}
-
-/** Chat on the left and food on the right. On phones the food is above the chat, and makes room for the keyboard. */
-function Split({ topBar, chat, food }: { topBar?: ReactNode; chat: ReactNode; food: ReactNode }) {
-  return (
-    <>
-      <TopBar split>{topBar}</TopBar>
-      <main className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <section
-          aria-label="Chat"
-          className="relative flex min-h-0 flex-1 flex-col bg-page lg:w-96 lg:flex-none lg:border-r lg:border-line min-[90rem]:w-110"
-        >
-          {chat}
-        </section>
-        <section
-          aria-label="Food"
-          className="order-first flex max-h-[58%] min-w-0 shrink-0 flex-col overflow-hidden border-b border-line lg:order-none lg:max-h-none lg:flex-1 lg:shrink lg:border-0 [@media(max-height:480px)_and_(max-width:1023px)]:hidden"
-        >
-          {food}
-        </section>
-      </main>
-    </>
   );
 }
 
@@ -284,7 +261,7 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
   );
 
   return (
-    <Split
+    <ChatLayout
       topBar={
         hasMessages && (
           <button onClick={onNewChat} disabled={busy} className="btn btn-plain min-h-10 px-3.5">
