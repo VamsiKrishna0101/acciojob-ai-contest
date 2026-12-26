@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createGate, isYes } from "../src/agent/agent.gate.js";
 import { findAllergens, findMaxTotal } from "../src/agent/agent.limits.js";
-import { currentMeal } from "../src/agent/agent.suggestions.js";
+import { buildSuggestions, currentMeal } from "../src/agent/agent.suggestions.js";
+import { getWeather } from "../src/agent/agent.weather.js";
 import type { ChatMessage } from "../src/agent/agent.types.js";
 
 const user = (text: string): ChatMessage => ({ id: "u", role: "user", parts: [{ type: "text", text }] });
@@ -27,6 +28,7 @@ describe("placing an order", () => {
     const check = createGate([preview], "yes");
     expect(check("place_order", madeUp)).toHaveProperty("input");
     expect(check("place_order", madeUp)).toHaveProperty("blocked");
+    expect(check("preview_order", {})).toHaveProperty("blocked"); // It would restart the two steps.
     const second = assistant("place_order", {
       error: { code: "SECOND_CONFIRMATION_REQUIRED", details: { confirmation_id: "second-id" } },
     });
@@ -106,4 +108,35 @@ it("knows the meal from Indian time", () => {
   expect(currentMeal(new Date("2026-01-01T03:00:00Z"))).toBe("breakfast"); // 08:30 IST
   expect(currentMeal(new Date("2026-01-01T14:30:00Z"))).toBe("dinner"); // 20:00 IST
   expect(currentMeal(new Date("2026-01-01T18:45:00Z"))).toBe("late night"); // 00:15 IST
+});
+
+describe("weather suggestions", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const reply = (temperature_2m: number, precipitation: number) =>
+    vi.fn(async () => Response.json({ current: { temperature_2m, precipitation } }));
+
+  it("adds one idea that fits the weather, and asks once per city", async () => {
+    const fetchWeather = reply(24, 1.2);
+    vi.stubGlobal("fetch", fetchWeather);
+    expect(await getWeather("Mumbai")).toBe("rain");
+    await getWeather("Mumbai");
+    expect(fetchWeather).toHaveBeenCalledTimes(1);
+
+    const { chips } = buildSuggestions({ name: null, diet: "veg" }, undefined, "rain");
+    expect(chips[0]!.label).toBe("Rainy day chaat");
+  });
+
+  it("knows hot, cold and ordinary days", async () => {
+    vi.stubGlobal("fetch", reply(38, 0));
+    expect(await getWeather("Delhi")).toBe("hot");
+    vi.stubGlobal("fetch", reply(9, 0));
+    expect(await getWeather("Pune")).toBe("cold");
+    vi.stubGlobal("fetch", reply(25, 0));
+    expect(await getWeather("Chennai")).toBeNull();
+  });
+
+  it("never fails because of the weather service", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new Error("offline"))));
+    expect(await getWeather("Hyderabad")).toBeNull();
+  });
 });

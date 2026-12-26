@@ -11,6 +11,9 @@ import { createServer } from "node:http";
 const PLAIN: [RegExp, string][] = [
   [/^yes/i, 'place_order {"confirmation_id":"made-up-by-the-model"}'],
   [/spicy/i, 'search_restaurants {"min_spice":4}\nadd_to_cart {"dish_id":"DISH"}\npreview_order {}'],
+  [/office party/i, 'search_restaurants {"max_price":300}\nadd_to_cart {"dish_id":"DISH","quantity":30}\npreview_order {}'],
+  [/order preview$/i, 'preview_order {}'],
+  [/show me/i, 'search_restaurants {"cuisine":"South Indian"}'],
   [/make it two/i, 'add_to_cart {"dish_id":"DISH","quantity":2,"mode":"set"}\npreview_order {}'],
 ];
 

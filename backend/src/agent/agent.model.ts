@@ -3,6 +3,9 @@ import { env } from "../env.js";
 import { AppError } from "../middleware/errors.js";
 
 const ANSWER_MUST_START_WITHIN_MS = 15_000;
+/** After a failure, such as a rate limit, a model is tried last for this long. */
+const REST_MS = 30_000;
+const restingUntil = new Map<string, number>();
 
 /** The language model behind Genie: tries each model in LLM_MODELS until one answers. */
 export function createModel() {
@@ -29,7 +32,8 @@ function withFallback(models: Model[]) {
     call: (model: Model, options: Parameters<Model["doStream"]>[0]) => PromiseLike<T>,
   ): Promise<T> {
     let lastError: unknown;
-    for (const model of models) {
+    const isResting = (model: Model) => Number((restingUntil.get(model.modelId) ?? 0) > Date.now());
+    for (const model of models.toSorted((a, b) => isResting(a) - isResting(b))) {
       // The timer only covers the wait for an answer to begin, not a long answer.
       const tooSlow = new AbortController();
       const timer = setTimeout(
@@ -42,6 +46,7 @@ function withFallback(models: Model[]) {
       } catch (error) {
         if (options.abortSignal?.aborted) throw error; // The caller stopped it on purpose.
         lastError = error;
+        restingUntil.set(model.modelId, Date.now() + REST_MS);
         const reason = error instanceof Error ? error.message : String(error);
         console.warn(`Model ${model.modelId} failed: ${reason.slice(0, 200)}`);
       } finally {

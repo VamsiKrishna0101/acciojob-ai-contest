@@ -17,9 +17,20 @@ export function createGate(history: readonly ChatMessage[], userText: string) {
   let orderAttempted = false;
 
   return function check(tool: string, input: ToolInput): Decision {
+    // One yes is worth one attempt. Without this, the model answers "confirm again"
+    // itself, or makes a new preview, which would restart the two confirmations.
+    if (orderAttempted && (tool === "place_order" || tool === "preview_order")) {
+      return {
+        blocked: {
+          code: "WAIT_FOR_USER",
+          message: "Call no more tools. Tell the user the result of place_order. If it needs another confirmation, ask for one more yes.",
+        },
+      };
+    }
+
     switch (tool) {
       case "place_order":
-        if (!confirmationId || !saidYes || orderAttempted) {
+        if (!confirmationId || !saidYes) {
           return {
             blocked: {
               code: "USER_HAS_NOT_CONFIRMED",

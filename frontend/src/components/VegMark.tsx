@@ -1,0 +1,20 @@
+import type { VegType } from "@/lib/types";
+
+const LABELS: Record<VegType, string> = { veg: "Veg", egg: "Contains egg", nonveg: "Non-veg" };
+const COLOURS: Record<VegType, string> = { veg: "#12804a", egg: "#b26a00", nonveg: "#8f2415" };
+
+/** The mark printed on every food packet in India: a circle for veg, a triangle for non-veg. */
+export function VegMark({ type, size = 16 }: { type: VegType; size?: number }) {
+  const colour = COLOURS[type];
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" role="img" aria-label={LABELS[type]} className="shrink-0">
+      <title>{LABELS[type]}</title>
+      <rect x="1" y="1" width="14" height="14" fill="white" stroke={colour} strokeWidth="1.6" />
+      {type === "nonveg" ? (
+        <path d="M8 4 12 11.5H4z" fill={colour} />
+      ) : (
+        <circle cx="8" cy="8" r="3.6" fill={colour} />
+      )}
+    </svg>
+  );
+}

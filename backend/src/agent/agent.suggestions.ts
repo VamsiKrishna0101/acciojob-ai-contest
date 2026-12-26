@@ -1,5 +1,6 @@
 import type { Diet } from "../policy/policy.types.js";
 import type { Suggestions } from "./agent.types.js";
+import type { Weather } from "./agent.weather.js";
 
 type Meal = "breakfast" | "lunch" | "snack" | "dinner" | "late night";
 
@@ -33,6 +34,12 @@ const DIET_IDEAS: Record<Diet, { label: string; prompt: string }> = {
   nonveg: { label: "Chicken biryani", prompt: "Chicken biryani for two" },
 };
 
+const WEATHER_IDEAS: Record<Weather, { label: string; prompt: string }> = {
+  rain: { label: "Rainy day chaat", prompt: "Street food for a rainy day under ₹250" },
+  hot: { label: "Beat the heat", prompt: "A dessert for a hot day under ₹200" },
+  cold: { label: "Warm me up", prompt: "Something spicy for a cold day under ₹400" },
+};
+
 /** The dataset is Indian, so the meal always follows Indian time. */
 export function currentMeal(now = new Date()): Meal {
   const hour = Number(
@@ -48,6 +55,7 @@ export function currentMeal(now = new Date()): Meal {
 export function buildSuggestions(
   profile: { name: string | null; diet: Diet },
   favourite: { dishName: string; restaurantName: string } | undefined,
+  weather: Weather | null,
   now = new Date(),
 ): Suggestions {
   const meal = currentMeal(now);
@@ -55,9 +63,9 @@ export function buildSuggestions(
     label: `Your usual from ${favourite.restaurantName}?`,
     prompt: `Order my usual ${favourite.dishName} from ${favourite.restaurantName}`,
   };
-  const question = meal === "late night" ? "Up late and hungry?" : `What's for ${meal === "snack" ? "a snack" : meal}?`;
+  const question = meal === "late night" ? "Up late and hungry?" : `What’s for ${meal === "snack" ? "a snack" : meal}?`;
   return {
     greeting: profile.name ? `Hi ${profile.name}! ${question}` : question,
-    chips: [...(usual ? [usual] : []), ...IDEAS[meal], DIET_IDEAS[profile.diet]],
+    chips: [...(usual ? [usual] : []), ...(weather ? [WEATHER_IDEAS[weather]] : []), ...IDEAS[meal], DIET_IDEAS[profile.diet]],
   };
 }

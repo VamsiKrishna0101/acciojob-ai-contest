@@ -9,6 +9,7 @@ import { buildPrompt } from "./agent.prompt.js";
 import * as agentRepository from "./agent.repository.js";
 import { buildSuggestions } from "./agent.suggestions.js";
 import { connectTools } from "./agent.tools.js";
+import { getWeather } from "./agent.weather.js";
 import type { ChatInput, ChatMessage, Conversation, Suggestions } from "./agent.types.js";
 
 const HISTORY_LIMIT = 20;
@@ -28,7 +29,7 @@ export async function startConversation(userId: string): Promise<Conversation> {
 
 export async function getSuggestions(userId: string): Promise<Suggestions> {
   const [profile, favourites] = await Promise.all([getProfile(userId), getFavourites(userId)]);
-  return buildSuggestions(profile, favourites[0]);
+  return buildSuggestions(profile, favourites[0], await getWeather(profile.city));
 }
 
 /** Answers one message. Returns a stream of text and tool calls for the web app. */
@@ -62,7 +63,7 @@ export async function chat(userId: string, token: string, { conversationId, mess
     stopWhen: isStepCount(MAX_STEPS),
     maxOutputTokens: MAX_OUTPUT_TOKENS,
     temperature: 0.2,
-    onError: ({ error }) => console.error("Genie failed:", error),
+    onError: ({ error }) => console.error("Genie failed:", error instanceof Error ? error.message : error),
   });
 
   return toUIMessageStream<typeof tools, ChatMessage>({
@@ -80,7 +81,7 @@ export async function chat(userId: string, token: string, { conversationId, mess
         };
       }
     },
-    onError: () => "Genie is having trouble right now. Nothing was ordered in this step. Please try again.",
+    onError: () => "Genie lost its connection. Your ticket shows what was done so far. Please try again.",
     onEnd: async ({ responseMessage }) => {
       await close();
       if (responseMessage.parts.length > 0) {

@@ -17,7 +17,7 @@ const envSchema = z.object({
   /** Tried in order: if one is overloaded, the next one answers. */
   LLM_MODELS: z
     .string()
-    .default("gemini-3.5-flash-lite,gemini-2.5-flash")
+    .default("gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash")
     .transform((text) => text.split(",").map((name) => name.trim()).filter(Boolean)),
   /** How long the simulator keeps an order in each status. */
   ORDER_STEP_SECONDS: z.coerce.number().positive().default(30),

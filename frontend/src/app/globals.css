@@ -1,0 +1,136 @@
+@import "tailwindcss";
+
+@theme {
+  /* Banana leaf, turmeric, kokum, steel and chilli: the colours of the kitchen. */
+  --color-leaf: #0e5a3c;
+  --color-leaf-dark: #0a4530;
+  --color-leaf-soft: #dcebe3;
+  --color-haldi: #f6b800;
+  --color-haldi-dark: #dfa600;
+  --color-haldi-soft: #fdf0c4;
+  --color-kokum: #2c1024;
+  --color-kokum-soft: #6a5263;
+  --color-steel: #e8edee;
+  --color-steel-line: #c9d3d5;
+  --color-mirchi: #c4261d;
+  --color-mirchi-soft: #fbe4e2;
+  --color-egg: #b26a00;
+
+  --font-sign: "Khand", sans-serif;
+  --font-body: "Hind", sans-serif;
+
+  --animate-ticket-nudge: ticket-nudge 600ms ease-out;
+  --animate-ticket-drop: ticket-drop 700ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  --animate-stamp: stamp 380ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+  --animate-listening: listening 1.2s ease-in-out infinite;
+
+  @keyframes ticket-nudge {
+    0% { transform: rotate(0); }
+    25% { transform: rotate(-1.6deg); }
+    55% { transform: rotate(1deg); }
+    80% { transform: rotate(-0.4deg); }
+    100% { transform: rotate(0); }
+  }
+  @keyframes ticket-drop {
+    from { transform: translateY(-60%); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes stamp {
+    from { transform: rotate(-9deg) scale(2.2); opacity: 0; }
+    to { transform: rotate(-9deg) scale(1); opacity: 1; }
+  }
+  @keyframes listening {
+    50% { box-shadow: 0 0 0 8px rgb(196 38 29 / 0.18); }
+  }
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+  body {
+    background: var(--color-steel);
+    color: var(--color-kokum);
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-sign);
+    font-weight: 600;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+  button,
+  summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-haldi);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--color-kokum);
+  }
+}
+
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.35rem 1.1rem 0.25rem;
+  border-radius: 0.5rem;
+  font-family: var(--font-sign);
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+@utility btn-main {
+  background: var(--color-haldi);
+  color: var(--color-kokum);
+  &:hover:not(:disabled) {
+    background: var(--color-haldi-dark);
+  }
+}
+@utility btn-plain {
+  background: white;
+  color: var(--color-kokum);
+  border: 1.5px solid var(--color-steel-line);
+  &:hover:not(:disabled) {
+    border-color: var(--color-kokum);
+  }
+}
+@utility field {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.8rem;
+  border: 1.5px solid var(--color-steel-line);
+  border-radius: 0.5rem;
+  background: white;
+}
+
+/* A kitchen order ticket: square paper with a torn bottom edge. */
+@utility ticket-paper {
+  --tooth: 7px;
+  background: white;
+  padding-bottom: 1.75rem;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--tooth)) 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}

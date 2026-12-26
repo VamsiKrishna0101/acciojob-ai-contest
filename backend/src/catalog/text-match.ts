@@ -2,7 +2,8 @@
 const FILLER = new Set(["a", "an", "and", "the", "from", "for", "with", "some", "food", "dish", "restaurant"]);
 
 function toWords(text: string): string[] {
-  return text.toLowerCase().match(/[a-z]+|\d+/g) ?? [];
+  // NFD splits "á" into "a" and an accent, which is then dropped.
+  return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().match(/[a-z]+|\d+/g) ?? [];
 }
 
 const singular = (word: string) => (word.length > 3 ? word.replace(/s$/, "") : word);
