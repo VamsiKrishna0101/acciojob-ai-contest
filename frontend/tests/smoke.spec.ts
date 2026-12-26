@@ -128,3 +128,16 @@ test("the token page gives a working MCP token", async ({ page, request }) => {
   // The login token itself is never readable by scripts in the page.
   expect(await page.evaluate(() => document.cookie)).toBe("");
 });
+
+test("a reply that finished after the connection broke is recovered, not repeated", async ({ page }) => {
+  await enterAsTestUser(page);
+  // The backend gets the message and answers, but the browser never hears back.
+  await page.route("**/api/chat", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await route.fetch();
+    await route.abort("connectionreset");
+  });
+  await ask(page, "something spicy please");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(preview(page)).toContainText("1 ×"); // Sending it again would have made it 2.
+});

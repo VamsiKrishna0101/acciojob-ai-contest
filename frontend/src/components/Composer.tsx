@@ -1,6 +1,6 @@
 "use client";
 
-import { Mic, SendHorizontal, Square, Volume2, VolumeX } from "lucide-react";
+import { LoaderCircle, Mic, SendHorizontal, Volume2, VolumeX } from "lucide-react";
 import { useEffect, type RefObject } from "react";
 import type { useVoice, VoiceLanguage } from "@/lib/useVoice";
 
@@ -9,7 +9,6 @@ export function Composer({
   value,
   onValue,
   onSend,
-  onStop,
   busy,
   voice,
   language,
@@ -21,7 +20,6 @@ export function Composer({
   value: string;
   onValue: (value: string) => void;
   onSend: () => void;
-  onStop: () => void;
   busy: boolean;
   voice: ReturnType<typeof useVoice>;
   language: VoiceLanguage;
@@ -80,15 +78,9 @@ export function Composer({
             <Mic size={20} aria-hidden />
           </button>
         )}
-        {busy ? (
-          <button type="button" aria-label="Stop" onClick={onStop} className="btn btn-main size-11 p-0">
-            <Square size={18} aria-hidden />
-          </button>
-        ) : (
-          <button aria-label="Send" disabled={!value.trim()} className="btn btn-main size-11 p-0">
-            <SendHorizontal size={20} aria-hidden />
-          </button>
-        )}
+        <button aria-label="Send" disabled={busy || !value.trim()} className="btn btn-main size-11 p-0">
+          {busy ? <LoaderCircle size={20} aria-hidden className="animate-spin" /> : <SendHorizontal size={20} aria-hidden />}
+        </button>
       </div>
       <div className="mt-1.5 flex items-center justify-between gap-3 text-sm text-kokum-soft">
         <span>Genie always shows the bill and waits for your yes.</span>

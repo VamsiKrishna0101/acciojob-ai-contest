@@ -32,6 +32,13 @@ interface Conversation {
   messages: ChatMessage[];
 }
 
+interface NewsItem {
+  id: string;
+  /** The message it appears under. Empty in a new chat. */
+  after: string;
+  text: string;
+}
+
 interface Start extends Conversation {
   cart: Cart;
   orders: Order[];
@@ -92,7 +99,7 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
   const { conversationId, profile, suggestions } = start;
   const [cart, setCart] = useState(start.cart);
   const [orders, setOrders] = useState(start.orders);
-  const [news, setNews] = useState<{ id: string; after: string; text: string }[]>([]);
+  const [news, setNews] = useState<NewsItem[]>([]);
   const [draft, setDraft] = useState("");
   const [language, setLanguage] = useState<VoiceLanguage>("en-IN");
   const [speaking, setSpeaking] = useState(false);
@@ -126,13 +133,13 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
     send(text);
   });
 
-  const { messages, sendMessage, status, stop, error, clearError } = useChat<ChatMessage>({
+  const { messages, setMessages, sendMessage, status, error, clearError } = useChat<ChatMessage>({
     id: conversationId,
     messages: start.messages,
     transport,
-    onFinish: ({ message, isAbort }) => {
+    onFinish: ({ message, isError }) => {
       void refresh();
-      if (!isAbort && (speaking || answerAloud.current)) voice.speak(textOf(message), language);
+      if (!isError && (speaking || answerAloud.current)) voice.speak(textOf(message), language);
       answerAloud.current = false;
     },
   });
@@ -147,9 +154,18 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
     void sendMessage({ text: text.trim() });
   }
 
-  function retry() {
+  async function retry() {
     const lastAsked = messages.findLast((message) => message.role === "user");
-    if (lastAsked) send(textOf(lastAsked));
+    if (!lastAsked) return;
+    // If only the connection broke, the server has finished and saved the reply.
+    const saved = await api<Conversation>("/chat").catch(() => null);
+    const reply = saved?.messages.at(-1);
+    if (saved && reply?.role === "assistant" && textOf(reply)) {
+      clearError();
+      setMessages(saved.messages);
+    } else {
+      send(textOf(lastAsked));
+    }
   }
 
   const lastMessageId = useRef<string | undefined>(undefined);
@@ -237,6 +253,7 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
             )}
 
             <div className="space-y-6">
+              <News items={news.filter((item) => item.after === "")} />
               {messages.map((message) => (
                 <div key={message.id}>
                   {message.role === "user" ? (
@@ -246,13 +263,7 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
                   ) : (
                     <Reply message={message} orders={orders} />
                   )}
-                  {news
-                    .filter((item) => item.after === message.id)
-                    .map((item) => (
-                      <p key={item.id} role="status" className="mt-3 w-fit rounded-md bg-leaf-soft px-3 pt-1.5 pb-1 text-leaf-dark">
-                        {item.text}
-                      </p>
-                    ))}
+                  <News items={news.filter((item) => item.after === message.id)} />
                 </div>
               ))}
 
@@ -317,7 +328,6 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
           value={draft}
           onValue={setDraft}
           onSend={() => send(draft)}
-          onStop={stop}
           busy={busy}
           voice={voice}
           language={language}
@@ -370,6 +380,15 @@ function Reply({ message, orders }: { message: ChatMessage; orders: Order[] }) {
       )}
     </div>
   );
+}
+
+/** Order progress, pushed into the chat as it happens. */
+function News({ items }: { items: NewsItem[] }) {
+  return items.map((item) => (
+    <p key={item.id} role="status" className="mt-3 w-fit rounded-md bg-leaf-soft px-3 pt-1.5 pb-1 text-leaf-dark">
+      {item.text}
+    </p>
+  ));
 }
 
 function Welcome({

@@ -1,27 +1,52 @@
 # Twiggy Genie
 
-Food ordering for AI assistants: a commerce backend, an MCP server, and the Genie web agent.
+Say what you feel like eating, and Genie finds it, checks it against your diet and allergies, shows you the bill and
+orders it after your yes.
 
-**Status:** in progress. Done so far: the commerce API (auth, profile, search, menus, cart, orders, order simulator)
-and the MCP server.
-Not yet: Genie agent, evals, web app.
-Files containing only a `TODO (step N)` comment are not built yet.
+The project has three parts: a food ordering **backend**, an **MCP server** that any AI assistant can use, and
+**Genie**, a web agent built on that same MCP server.
 
-## Run the backend
+![Genie finds a dish, shows its steps and waits for a yes](docs/order.png)
 
-Needs Node 22+ and a Postgres database.
+[How it works and why: ARCHITECTURE.md](ARCHITECTURE.md)
+
+## What it does
+
+- **Chat with visible steps.** Replies stream in, and every tool call is a readable line you can open.
+- **Safe by code.** Diet, allergens, spending limits and "ask before ordering" are checked by the server, not by the
+  prompt. Above ₹2,000 it asks twice.
+- **Live ticket.** The cart updates while Genie works, and also when you order from Claude Code or a friend adds a dish.
+- **Live tracking.** Order progress is pushed into the chat.
+- **Your usual.** Genie remembers what you order most and offers it.
+- **Extras:** voice in and out, Hinglish, group orders through a shared link, and ideas that fit the time of day and
+  the weather.
+
+## Eval results
+
+<!-- RESULTS -->
+
+## Run it
+
+You need Node 22+, a Postgres database, and a key for an LLM. The default is Gemini, which has a
+[free tier](https://aistudio.google.com/apikey). Any OpenAI-compatible API works.
 
 ```bash
+# Backend: http://localhost:4000
 cd backend
 npm install
-cp .env.example .env    # then set DATABASE_URL
+cp .env.example .env    # set DATABASE_URL and LLM_API_KEY
 npm run db:migrate
 npm run db:seed         # 120 restaurants, 3,000 dishes; safe to run again
-npm run dev             # http://localhost:4000/health
+npm run dev
+
+# Web app: http://localhost:3000 (in a second terminal)
+cd frontend
+npm install
+cp .env.example .env
+npm run dev
 ```
 
-Checks: `npm test` and `npm run typecheck`. The integration tests write to a database, so they
-only run if you set `TEST_DATABASE_URL` to a separate, throwaway Postgres. Otherwise they are skipped.
+On the login page, **Try it without an account** gives you a ready test user.
 
 ## Get a test token
 
@@ -31,21 +56,17 @@ curl -X POST http://localhost:4000/api/eval/token -H 'Content-Type: application/
 # {"token":"twg_..."}
 ```
 
-This creates a new user with that profile. Send the token as `Authorization: Bearer <token>`.
+This creates a new user with that profile. Send the token as `Authorization: Bearer <token>` to `/mcp` or to the API.
 
-## MCP server
+## Use the MCP server
 
-Streamable HTTP at `/mcp`, with a bearer token per user (see above). It serves both the 2026-07-28
-protocol and older clients.
+It is at `/mcp` (Streamable HTTP). The tools are `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`,
+`preview_order`, `place_order`, `track_order` and `cancel_order`, all with typed inputs and outputs.
 
-Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`,
-`track_order`, `cancel_order`.
-
-**MCP Inspector**
+**Claude Code**
 
 ```bash
-npx @modelcontextprotocol/inspector --cli http://localhost:4000/mcp --transport http \
-  --header "Authorization: Bearer <token>" --method tools/list
+claude mcp add --transport http twiggy http://localhost:4000/mcp --header "Authorization: Bearer <token>"
 ```
 
 **Cursor** (`.cursor/mcp.json`)
@@ -61,35 +82,61 @@ npx @modelcontextprotocol/inspector --cli http://localhost:4000/mcp --transport 
 }
 ```
 
-**How ordering is protected.** `place_order` needs the `confirmation_id` from `preview_order`. The ID
-belongs to one user, works once, expires after 10 minutes, and stops working if the cart, a price or
-the address changes. Above ₹2,000 the first attempt is refused with a new ID, so it takes two
-confirmations.
+**MCP Inspector**
 
-**Limit.** With a third-party assistant, the server can enforce these steps but cannot prove that a
-person, rather than the model, said yes.
+```bash
+npx @modelcontextprotocol/inspector --cli http://localhost:4000/mcp --transport http \
+  --header "Authorization: Bearer <token>" --method tools/list
+```
+
+`place_order` needs the `confirmation_id` from `preview_order`. The id belongs to one user, works once, and stops
+working after 10 minutes or when anything in the order changes.
+
+## Tests
+
+| Command | What it checks |
+|---|---|
+| `npm test` in `backend` | 99 tests: guardrails, API, MCP with two client versions, and the agent with a scripted LLM that obeys attackers. Set `TEST_DATABASE_URL` to a separate, throwaway Postgres, or the integration tests are skipped |
+| `npm test` in `frontend` | 8 browser tests on laptop and phone: a full order, two confirmations, group order, login. Needs `npm run build` and a migrated, seeded `TEST_DATABASE_URL` |
+| `npm run evals` in `backend` | The 40 sample intents with the real LLM. Needs the backend running |
+
+The first two also run in GitHub Actions on every push.
+
+## Deploy
+
+1. **Database:** create a project on [Neon](https://neon.tech) and copy its connection string (the direct one, not the
+   pooled one).
+2. **Backend:** on [Render](https://render.com), choose *New > Blueprint* and pick this repository. It reads
+   `render.yaml` and asks for `DATABASE_URL` and `LLM_API_KEY`. Each deploy migrates and seeds the database.
+3. **Web app:** on [Vercel](https://vercel.com), import this repository, set the root directory to `frontend`, and add
+   `BACKEND_URL` with the Render address, without a slash at the end.
+
+Render's free plan sleeps after 15 minutes without traffic, and the next request then takes about a minute.
 
 ## API
 
 | Request | What it does |
 |---|---|
+| `POST /api/eval/token` | A new test user and its token |
 | `POST /api/auth/signup`, `/login`, `/logout` | Accounts. Sign up and log in return a token |
 | `POST /api/auth/mcp-token` | A separate token for an MCP client |
-| `GET`, `PUT /api/profile` | Diet, allergens, budget, city, address |
+| `GET`, `PUT /api/profile` | Name, diet, allergens, budget, city, address |
 | `GET /api/restaurants` | Search. Filters: `query`, `cuisine`, `vegOnly`, `maxPrice`, `minRating`, `maxEtaMinutes`, `minSpice`, `maxSpice`, `excludeAllergens`, `sortBy`, `limit` |
 | `GET /api/restaurants/:id/menu` | Full menu, each dish marked suitable or not |
 | `GET`, `DELETE /api/cart` | View or empty the cart |
-| `POST /api/cart/items` | Add a dish |
-| `PUT /api/cart/items/:dishId` | Set a quantity (0 removes it) |
-| `POST /api/orders/preview` | Check the cart and get a `confirmationId` (valid 10 minutes) |
+| `POST /api/cart/items`, `PUT /api/cart/items/:dishId` | Add a dish, or set its quantity (0 removes it) |
+| `POST /api/orders/preview` | Check the cart and get a `confirmationId` |
 | `POST /api/orders` | Place the order with that `confirmationId` |
 | `GET /api/orders`, `/api/orders/:id` | Order history and tracking |
-| `POST /api/orders/:id/cancel` | Cancel, until the kitchen starts preparing |
+| `POST /api/orders/:id/cancel` | Cancel, until the kitchen starts cooking |
+| `GET`, `POST /api/chat`, `POST /api/chat/new` | Read the chat, send a message (streams the reply), start a new one |
+| `GET /api/chat/suggestions` | Greeting and ideas for right now |
+| `GET /api/events` | Live cart and order changes (Server-Sent Events) |
+| `POST /api/group` | Create or get the link for a group order |
+| `GET /api/group/:code`, `POST /api/group/:code/items` | What a friend sees, and adding a dish. No account needed |
 
-## Backend structure
+## Known limits
 
-Each feature has one folder in `backend/src`. A request goes through
-**routes → controller → service → repository → database**.
-
-The guardrails (`policy/`) are plain functions called by the services, so the web app and
-MCP clients get the same rules.
+- Live updates work with one backend instance. [ARCHITECTURE.md](ARCHITECTURE.md) says how to go beyond that.
+- With another assistant, the server can enforce preview, then order. It can't prove that a person said yes.
+- Restaurants, delivery and payment are simulated.
