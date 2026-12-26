@@ -46,8 +46,9 @@ Each backend feature is one folder in `backend/src`, and a request always goes
 | `group` | Shared links, so friends can add dishes |
 | `events` | Server-Sent Events: tells open pages that a cart or an order changed |
 
-The web app has its pages in `frontend/src/app`, its building blocks in `components`, and API calls, types, live
-updates and voice in `lib`.
+The web app has its pages in `frontend/src/app` (chat, restaurants, orders, profile, connect), its building blocks in
+`components`, and API calls, types, live updates and voice in `lib`. Every page shows the same live ticket. The
+Restaurants page can fill the cart, but only the chat places an order, so there is one path to a confirmation.
 
 ## Why the confirmation id lives in code
 

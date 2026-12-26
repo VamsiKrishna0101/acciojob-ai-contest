@@ -46,6 +46,8 @@ export function RestaurantList() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [result, setResult] = useState<SearchResult | null>(null);
   const [error, setError] = useState("");
+  /** What is cooking in this city for this user. No plate leads to an empty page. */
+  const [cuisines, setCuisines] = useState<string[]>([]);
 
   // The filters live in the address, so Back returns to the same list.
   const filters = useSearchParams();
@@ -60,6 +62,10 @@ export function RestaurantList() {
 
   useEffect(() => {
     api<Profile>("/profile").then(setProfile, () => {});
+    api<SearchResult>(`/restaurants?limit=${ALL_IN_CITY}`).then(
+      ({ restaurants }) => setCuisines(restaurants.map((restaurant) => restaurant.cuisine)),
+      () => {},
+    );
   }, []);
 
   useEffect(() => {
@@ -116,9 +122,9 @@ export function RestaurantList() {
 
         <ul
           aria-label="Cuisines"
-          className="-mx-4 mt-5 flex gap-1 overflow-x-auto px-4 pb-2 sm:mx-0 sm:justify-between sm:px-0"
+          className="-mx-4 mt-5 flex min-h-30 gap-1 overflow-x-auto px-4 pb-2 sm:mx-0 sm:gap-4 sm:px-0"
         >
-          {CUISINES.map(([cuisine, plate]) => {
+          {CUISINES.filter(([cuisine]) => cuisines.includes(cuisine)).map(([cuisine, plate]) => {
             const on = filters.get("cuisine") === cuisine;
             return (
               <li key={cuisine}>
