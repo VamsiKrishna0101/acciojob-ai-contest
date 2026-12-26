@@ -60,7 +60,7 @@ export function GuestOrder({ code }: { code: string }) {
     return (
       <main className="mx-auto max-w-md px-5 py-20">
         <Logo />
-        <h1 className="mt-10 display text-[2.25rem]">This link is closed</h1>
+        <h1 className="mt-10 display text-[3.5rem]">This link is closed</h1>
         <p className="mt-2 text-muted">{closed}</p>
         <Link href="/" className="btn btn-main mt-6">
           Start your own order
@@ -70,7 +70,7 @@ export function GuestOrder({ code }: { code: string }) {
   }
   if (!group) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-7 sm:px-8">
+      <div className="mx-auto max-w-6xl px-4 py-7 lg:px-10">
         <p role="status" className="sr-only">
           Opening the group order
         </p>
@@ -85,26 +85,26 @@ export function GuestOrder({ code }: { code: string }) {
 
   return (
     <>
-      <header className="border-b border-line">
-        <div className="mx-auto max-w-5xl px-4 pt-5 pb-7 sm:px-8">
+      <header className="bg-haldi">
+        <div className="mx-auto max-w-6xl px-4 pt-4 pb-8 lg:px-10">
           <Logo />
-          <h1 className="mt-8 display text-[2.25rem] sm:text-5xl">
+          <h1 className="mt-8 display text-[2.75rem] sm:text-[clamp(3.5rem,6vw,5.5rem)]">
             {group.restaurant
               ? `${group.hostName} is ordering from ${group.restaurant.name}`
               : `${group.hostName} is choosing a restaurant`}
           </h1>
-          <p className="mt-2 text-base text-muted">
+          <p className="mt-3 font-medium lg:text-lg">
             {group.restaurant
               ? `Add what you want. ${group.hostName} checks the cart and places the order.`
               : "The menu appears here as soon as the first dish is in the cart."}
           </p>
         </div>
       </header>
-      <div className="mx-auto grid max-w-5xl gap-8 px-4 py-7 sm:px-8 md:grid-cols-[1fr_20rem]">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-7 lg:gap-12 lg:px-10 md:grid-cols-[1fr_20rem]">
         <main>
           {group.restaurant && (
             <>
-              <label className="block max-w-xs font-medium">
+              <label className="block max-w-xs font-semibold">
                 Your name
                 <input
                   id="guest-name"
@@ -114,7 +114,7 @@ export function GuestOrder({ code }: { code: string }) {
                   className="field mt-1.5 font-normal"
                 />
               </label>
-              <h2 className="display mt-8 text-[1.625rem]">Menu</h2>
+              <h2 className="display mt-9 text-[2.25rem]">Menu</h2>
               <p className="text-muted">
                 {diet} dishes only{avoided && `, without ${avoided}`}
               </p>
@@ -130,12 +130,12 @@ export function GuestOrder({ code }: { code: string }) {
           )}
         </main>
         <aside aria-label="Shared cart" className="order-first md:order-none">
-          <div className="rounded-2xl border border-line p-5 md:sticky md:top-5">
-            <h2 className="display text-[1.625rem]">Shared cart</h2>
+          <div className="rounded-3xl bg-page p-5 md:sticky md:top-5">
+            <h2 className="display text-[2.25rem]">Shared cart</h2>
             <ul className="mt-3 space-y-3">
               {group.cart.items.map((line) => (
                 <li key={line.dishId} className="flex items-center gap-3">
-                  <DishPhoto name={line.name} sizes="40px" className="size-10 rounded-lg" />
+                  <DishPhoto name={line.name} sizes="40px" className="size-12 rounded-xl" />
                   <span className="flex-1 leading-snug">
                     {line.quantity} × {line.name}
                   </span>
@@ -143,13 +143,13 @@ export function GuestOrder({ code }: { code: string }) {
                 </li>
               ))}
             </ul>
-            <p className="mt-4 flex items-baseline justify-between border-t border-line pt-4 font-semibold">
+            <p className="mt-4 flex items-end justify-between border-t-2 border-black pt-4 text-lg font-bold">
               <span>Total</span>
-              <span className="text-xl">{rupees(group.cart.total)}</span>
+              <span className="display text-[2.5rem]">{rupees(group.cart.total)}</span>
             </p>
             {group.cart.maxTotal && <p className="text-muted">The limit is {rupees(group.cart.maxTotal)}.</p>}
             {group.additions.length > 0 && (
-              <ul className="mt-3 text-[0.8125rem] text-muted">
+              <ul className="mt-3 text-sm text-muted">
                 {group.additions.map((addition, index) => (
                   <li key={index}>
                     {addition.guestName} added {addition.dishName}
@@ -157,7 +157,7 @@ export function GuestOrder({ code }: { code: string }) {
                 ))}
               </ul>
             )}
-            <p role="status" className={`mt-3 font-medium empty:hidden ${notice?.bad ? "text-bad" : "text-good"}`}>
+            <p role="status" className={`mt-3 font-semibold empty:hidden ${notice?.bad ? "text-bad" : "text-good"}`}>
               {notice?.text}
             </p>
           </div>

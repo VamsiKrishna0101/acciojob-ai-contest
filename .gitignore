@@ -11,3 +11,7 @@ test-results/
 playwright-report/
 next-env.d.ts
 *.tsbuildinfo
+
+# written by next dev
+frontend/AGENTS.md
+frontend/CLAUDE.md

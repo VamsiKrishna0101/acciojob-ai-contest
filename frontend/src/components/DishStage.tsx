@@ -1,115 +1,155 @@
-import type { BoardDish } from "@/lib/board";
+import { Check, Plus } from "lucide-react";
+import { useState } from "react";
 import { rupees } from "@/lib/api";
-import { shortName } from "@/lib/dishes";
-import { DishPhoto } from "./DishPhoto";
+import type { BoardDish } from "@/lib/board";
+import { shortName, splitSize } from "@/lib/dishes";
+import { DishCutout } from "./DishPhoto";
+import { Showpiece, Stage } from "./Stage";
 import { VegMark } from "./VegMark";
 
-const LOADING_TILES = 5;
-/** On a laptop the first dish is as large as four others. On a phone all are equal, in one row to swipe. */
-const GRID =
-  "-mx-4 flex snap-x scroll-px-4 [scrollbar-width:none] gap-3 overflow-x-auto px-4 pb-1 lg:mx-0 lg:grid lg:grid-cols-3 xl:grid-cols-4 lg:gap-x-5 lg:gap-y-5 lg:overflow-visible lg:p-0";
-
-interface GridProps {
+/** One dish on the stage, the others in a row below it. A tap on one of them puts it on the stage. */
+export function DishStage({
+  title,
+  note,
+  rules,
+  dishes,
+  inCart,
+  isDisabled,
+  onAdd,
+}: {
+  title: string;
+  note?: string;
+  /** What every dish here has passed. The server checks it again before the cart takes a dish. */
+  rules: string[];
   dishes: BoardDish[];
   /** How many of a dish are in the cart. */
   inCart: (dish: BoardDish) => number | undefined;
   isDisabled: (dish: BoardDish) => boolean;
   onAdd: (dish: BoardDish) => void;
-}
-
-export function DishGrid({ dishes, inCart, isDisabled, onAdd }: GridProps) {
-  return (
-    <ul aria-label="Dishes" className={GRID}>
-      {dishes.map((dish, index) => (
-        <li key={dish.id} className={tile(index)}>
-          <Dish
-            dish={dish}
-            large={index === 0}
-            count={inCart(dish)}
-            disabled={isDisabled(dish)}
-            onAdd={() => onAdd(dish)}
-          />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-const tile = (index: number) =>
-  `flex w-40 shrink-0 snap-start flex-col lg:w-auto ${index === 0 ? "lg:col-span-2 lg:row-span-2 lg:min-h-[22rem]" : ""}`;
-const photo = (large: boolean) =>
-  `aspect-3/2 w-full rounded-xl lg:aspect-auto ${large ? "lg:min-h-0 lg:flex-1 lg:rounded-2xl" : "lg:h-[clamp(6.5rem,50vh_-_14.5rem,12rem)]"}`;
-
-function Dish({
-  dish,
-  large,
-  count,
-  disabled,
-  onAdd,
-}: {
-  dish: BoardDish;
-  large: boolean;
-  count?: number;
-  disabled: boolean;
-  onAdd: () => void;
 }) {
-  const time = dish.etaMinutes ? `${dish.etaMinutes} min` : `rated ${dish.rating}`;
-  const button = count
-    ? "bg-good-soft text-good"
-    : `btn-plain text-brand ${large ? "lg:border-brand lg:bg-brand lg:text-white lg:hover:bg-brand-dark" : ""}`;
+  const [picked, setPicked] = useState("");
+  const dish = dishes.find(({ id }) => id === picked) ?? dishes[0]!;
+  const count = inCart(dish);
+  const { base, size } = splitSize(dish.name);
+
   return (
-    <>
-      <DishPhoto
-        name={dish.name}
-        sizes={large ? "(min-width: 1024px) 560px, 160px" : "(min-width: 1024px) 280px, 160px"}
-        className={photo(large)}
-      />
-      <div
-        className={`mt-2.5 flex flex-1 flex-col justify-between gap-2 lg:flex-none lg:flex-row ${large ? "lg:mt-3.5 lg:items-center" : "lg:items-start"}`}
-      >
+    <Stage dish={dish.name}>
+      <header className="xl:max-w-[calc(100%-31rem)]">
+        <h1 className="text-xl leading-tight lg:text-[1.625rem]">{title}</h1>
+        {note && <p className="mt-0.5 leading-snug lg:text-lg">{note}</p>}
+        <ul aria-label="Checked for you" className="mt-1 flex flex-wrap gap-x-4 font-medium max-lg:text-sm">
+          {rules.map((rule) => (
+            <li key={rule} className="flex items-center gap-1">
+              <Check size={16} strokeWidth={3} aria-hidden /> {rule}
+            </li>
+          ))}
+        </ul>
+      </header>
+
+      <Showpiece dish={dish.name} className="mt-2 h-36 lg:h-auto lg:min-h-48 lg:flex-1" />
+
+      <div className="mt-2 flex items-end justify-between gap-4 lg:mt-3 lg:gap-8">
         <div className="min-w-0">
-          <h2
-            className={`text-[0.9375rem] leading-snug text-wrap ${large ? "lg:display lg:text-[1.75rem] 2xl:text-[2rem]" : ""}`}
-          >
-            <span className="mr-1.5 inline-block align-[-0.1em]">
-              <VegMark type={dish.vegType} size={13} />
-            </span>
-            {shortName(dish.name)}
-          </h2>
-          {large && (
-            <p className="mt-1.5 text-base text-muted max-lg:hidden">
-              {dish.restaurantName}, {time}
-            </p>
-          )}
-          <p className={`mt-0.5 text-[0.875rem] text-muted ${large ? "lg:hidden" : ""}`}>
-            <span className="font-medium text-ink">{rupees(dish.price)}</span>, {time}
-            <span className="block truncate">{dish.restaurantName}</span>
+          <h2 className="display text-[1.75rem] lg:text-[clamp(2.25rem,4.2vw,4rem)]">{base}</h2>
+          <p className="mt-1 leading-snug font-medium text-pretty lg:mt-2 lg:text-lg">
+            <VegMark type={dish.vegType} size={16} /> {size !== "Regular" && `${size}, `}
+            {dish.etaMinutes ? `${dish.etaMinutes} min` : `rated ${dish.rating}`} from {dish.restaurantName}
           </p>
         </div>
         <button
-          aria-label={`Add ${dish.name} from ${dish.restaurantName}`}
-          disabled={disabled}
-          onClick={onAdd}
-          className={`btn min-h-10 shrink-0 px-4 text-[0.875rem] whitespace-nowrap ${button} ${large ? "lg:min-h-12 lg:px-6 lg:text-base" : ""}`}
+          className="btn btn-main shrink-0 whitespace-nowrap lg:min-h-15 lg:px-9 lg:text-xl"
+          disabled={isDisabled(dish)}
+          onClick={() => onAdd(dish)}
         >
-          {count ? `${count} in cart` : "Add"}
-          {large && !count && <span className="-ml-1 max-lg:hidden">for {rupees(dish.price)}</span>}
+          {count ? `Add one more` : `Add for ${rupees(dish.price)}`}
         </button>
       </div>
-    </>
+
+      <ul
+        aria-label="Dishes"
+        className="-mx-4 mt-3 flex shrink-0 snap-x scroll-px-4 [scrollbar-width:none] gap-2 overflow-x-auto px-4 lg:-mx-10 lg:mt-4 lg:scroll-px-10 lg:gap-2.5 lg:px-10"
+      >
+        {dishes.map((other) => (
+          <Tile
+            key={other.id}
+            dish={other}
+            isOnStage={other === dish}
+            count={inCart(other)}
+            disabled={isDisabled(other)}
+            onPick={() => setPicked(other.id)}
+            onAdd={() => onAdd(other)}
+          />
+        ))}
+      </ul>
+    </Stage>
   );
 }
 
-export function DishGridLoading() {
+function Tile({
+  dish,
+  isOnStage,
+  count,
+  disabled,
+  onPick,
+  onAdd,
+}: {
+  dish: BoardDish;
+  isOnStage: boolean;
+  count?: number;
+  disabled: boolean;
+  onPick: () => void;
+  onAdd: () => void;
+}) {
   return (
-    <div aria-hidden className={GRID}>
-      {Array.from({ length: LOADING_TILES }, (_, index) => (
-        <div key={index} className={tile(index)}>
-          <span className={`skeleton block ${photo(index === 0)}`} />
-          <span className="skeleton mt-3 block h-4 w-2/3" />
-          <span className="skeleton mt-2 mb-4 block h-4 w-1/3" />
-        </div>
-      ))}
+    <li
+      className={`relative flex w-56 shrink-0 snap-start items-center gap-2.5 rounded-2xl p-2 pr-2.5 transition-colors lg:min-w-56 lg:flex-1 ${isOnStage ? "bg-white" : "bg-white/45 hover:bg-white/75"}`}
+    >
+      {/* Covers the whole tile, except for the button on top of it. */}
+      <button aria-pressed={isOnStage} onClick={onPick} className="absolute inset-0 rounded-2xl">
+        <span className="sr-only">Show {dish.name}</span>
+      </button>
+      <DishCutout name={dish.name} sizes="72px" className="h-14 w-16" />
+      <span className="min-w-0 flex-1 text-[0.9375rem] leading-[1.15]">
+        <span className="line-clamp-2 font-semibold">{shortName(dish.name)}</span>
+        {rupees(dish.price)}
+      </span>
+      <button
+        aria-label={`Add ${dish.name} from ${dish.restaurantName}`}
+        disabled={disabled}
+        onClick={onAdd}
+        className={`relative flex size-11 shrink-0 items-center justify-center rounded-full text-lg font-bold transition-colors ${count ? "bg-good text-white" : "bg-black text-white hover:bg-[#3a3a3a]"}`}
+      >
+        {count ? (
+          <span>
+            {count}
+            <span className="sr-only"> in cart</span>
+          </span>
+        ) : (
+          <Plus size={22} strokeWidth={2.5} aria-hidden />
+        )}
+      </button>
+    </li>
+  );
+}
+
+/** The same shapes, while the food is on its way here. */
+export function DishStageLoading({ title }: { title?: string }) {
+  return (
+    <div className="flex min-h-full flex-col bg-page px-4 pt-3 pb-3 lg:h-full lg:min-h-fit lg:px-10 lg:pt-16 lg:pb-5 xl:pt-5">
+      {title ? (
+        <h1 className="text-xl leading-tight lg:text-[1.625rem]">{title}</h1>
+      ) : (
+        <div className="skeleton h-7 w-56 rounded-lg" />
+      )}
+      <div aria-hidden className="mt-9 h-36 lg:h-auto lg:min-h-48 lg:flex-1">
+        <div className="skeleton mx-auto aspect-square h-full rounded-full" />
+      </div>
+      <div aria-hidden className="skeleton mt-5 h-12 w-2/3 lg:mt-10 lg:h-14" />
+      <div aria-hidden className="mt-4 flex gap-2.5 overflow-hidden lg:mt-10">
+        {[1, 2, 3, 4].map((tile) => (
+          <div key={tile} className="skeleton h-18 min-w-56 flex-1" />
+        ))}
+      </div>
     </div>
   );
 }

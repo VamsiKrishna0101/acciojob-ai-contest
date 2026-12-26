@@ -65,15 +65,12 @@ export function ConnectApp({ url }: { url: string }) {
 
 function Step({ number, title, children }: { number: number; title: string; children: ReactNode }) {
   return (
-    <li className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-4">
-      <span
-        aria-hidden
-        className="flex size-8 items-center justify-center rounded-full bg-brand-soft font-semibold text-brand-dark"
-      >
+    <li className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-4">
+      <span aria-hidden className="flex size-10 items-center justify-center rounded-full bg-haldi text-lg font-bold">
         {number}
       </span>
       <div>
-        <h2 className="pt-0.5 text-lg">{title}</h2>
+        <h2 className="display pt-1.5 pb-1 text-[1.75rem]">{title}</h2>
         {children}
       </div>
     </li>
@@ -83,17 +80,17 @@ function Step({ number, title, children }: { number: number; title: string; chil
 function Snippet({ label, text }: { label: string; text: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="mt-3 flex items-start gap-3 rounded-xl bg-ink p-2 pl-4 text-white">
+    <div className="mt-3 flex items-start gap-3 rounded-2xl bg-black p-2 pl-4 text-white">
       <pre
         aria-label={label}
         role="region"
         tabIndex={0}
-        className="min-w-0 flex-1 overflow-x-auto py-2.5 text-[0.8125rem] leading-relaxed focus-visible:outline-white"
+        className="min-w-0 flex-1 overflow-x-auto py-2.5 text-[0.8125rem] leading-relaxed focus-visible:shadow-none focus-visible:outline-haldi"
       >
         {text}
       </pre>
       <button
-        className="btn min-h-10 shrink-0 bg-white/12 px-3 text-[0.8125rem] hover:bg-white/22 focus-visible:outline-white"
+        className="btn min-h-10 shrink-0 bg-white/12 px-4 text-sm hover:bg-white/25 focus-visible:shadow-none focus-visible:outline-haldi"
         onClick={async () => {
           await navigator.clipboard.writeText(text);
           setCopied(true);

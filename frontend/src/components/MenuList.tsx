@@ -35,23 +35,21 @@ export function MenuList<T extends MenuDish>({
       <ul className="grid gap-x-10 gap-y-9 @2xl:grid-cols-2">
         {entries.map(([base, sizes]) => (
           <li key={base} className="flex gap-4">
-            <DishPhoto name={base} sizes="112px" className="size-24 rounded-xl sm:size-28" />
+            <DishPhoto name={base} sizes="112px" className="size-24 rounded-2xl sm:size-28" />
             <div className="min-w-0 flex-1">
-              <h2 className="text-[1.0625rem]">
+              <h2 className="text-lg">
                 <span className="mr-1.5 inline-block align-[-0.08em]">
                   <VegMark type={sizes[0]!.vegType} />
                 </span>
                 {base}
               </h2>
-              <p className="text-[0.8125rem] text-muted">{SPICE[sizes[0]!.spiceLevel]}</p>
+              <p className="text-sm text-muted">{SPICE[sizes[0]!.spiceLevel]}</p>
               <ul className="mt-1">
                 {sizes.map((dish) => (
                   <li key={dish.id} className="flex items-center gap-3 py-1.5">
                     <span className="flex-1 leading-snug">
                       {splitSize(dish.name).size}
-                      <span
-                        className={`block text-[0.8125rem] ${inCart(dish) ? "font-medium text-good" : "text-muted"}`}
-                      >
+                      <span className={`block text-sm ${inCart(dish) ? "font-semibold text-good" : "text-muted"}`}>
                         {inCart(dish)
                           ? `${inCart(dish)} in the cart`
                           : `Rated ${dish.rating}${dish.etaMinutes ? `, ${dish.etaMinutes} min` : ""}`}
@@ -62,7 +60,7 @@ export function MenuList<T extends MenuDish>({
                       aria-label={`Add ${dish.name}`}
                       disabled={isDisabled(dish)}
                       onClick={() => onAdd(dish)}
-                      className="flex size-10 items-center justify-center rounded-lg bg-brand-soft text-brand transition-colors hover:bg-brand hover:text-white"
+                      className="flex size-10 items-center justify-center rounded-full bg-black text-white transition-colors hover:bg-[#3a3a3a]"
                     >
                       <Plus size={19} aria-hidden />
                     </button>

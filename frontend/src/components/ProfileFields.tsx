@@ -5,7 +5,7 @@ import { VegMark } from "./VegMark";
 const MARKS: Record<Diet, "veg" | "egg" | "nonveg"> = { veg: "veg", jain: "veg", eggetarian: "egg", nonveg: "nonveg" };
 
 const choice =
-  "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border border-field bg-white px-3 font-medium hover:border-ink has-checked:border-brand has-checked:bg-brand-soft has-checked:ring-1 has-checked:ring-brand has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand";
+  "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border-[1.5px] border-field bg-white px-3.5 font-semibold hover:border-black has-checked:border-black has-checked:bg-black has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-black";
 
 /** Shared by sign-up and the profile page. Read the values with `readProfile`. */
 export function ProfileFields({ profile }: { profile?: Profile }) {
@@ -13,7 +13,7 @@ export function ProfileFields({ profile }: { profile?: Profile }) {
     <div className="@container space-y-6 @2xl:space-y-8">
       <Group title="Food" hint="Genie never adds a dish that breaks these rules, not even when you ask for it.">
         <fieldset>
-          <legend className="mb-1.5 font-medium">What do you eat?</legend>
+          <legend className="mb-1.5 text-lg font-bold">What do you eat?</legend>
           <div className="grid grid-cols-2 gap-2">
             {DIETS.map(({ value, label }) => (
               <label key={value} className={choice}>
@@ -22,7 +22,7 @@ export function ProfileFields({ profile }: { profile?: Profile }) {
                   name="diet"
                   value={value}
                   defaultChecked={value === (profile?.diet ?? "veg")}
-                  className="size-4 accent-brand"
+                  className="size-4 accent-haldi focus-visible:shadow-none focus-visible:outline-none"
                 />
                 <span className="flex-1">{label}</span>
                 <span aria-hidden>
@@ -33,7 +33,7 @@ export function ProfileFields({ profile }: { profile?: Profile }) {
           </div>
         </fieldset>
         <fieldset>
-          <legend className="mb-1.5 font-medium">Any allergies?</legend>
+          <legend className="mb-1.5 text-lg font-bold">Any allergies?</legend>
           <div className="flex flex-wrap gap-2">
             {ALLERGENS.map(({ value, label }) => (
               <label key={value} className={choice}>
@@ -42,7 +42,7 @@ export function ProfileFields({ profile }: { profile?: Profile }) {
                   name="allergens"
                   value={value}
                   defaultChecked={profile?.allergens.includes(value)}
-                  className="size-4 accent-brand"
+                  className="size-4 accent-haldi focus-visible:shadow-none focus-visible:outline-none"
                 />
                 {label}
               </label>
@@ -51,7 +51,7 @@ export function ProfileFields({ profile }: { profile?: Profile }) {
         </fieldset>
       </Group>
       <Group title="Delivery" hint="Genie only shows kitchens that deliver in your city.">
-        <label className="block font-medium">
+        <label className="block font-semibold">
           Your name
           <input
             name="name"
@@ -61,7 +61,7 @@ export function ProfileFields({ profile }: { profile?: Profile }) {
             className="field mt-1.5 font-normal"
           />
         </label>
-        <label className="block font-medium">
+        <label className="block font-semibold">
           City
           <select name="city" defaultValue={profile?.city ?? CITIES[0]} className="field mt-1.5 font-normal">
             {CITIES.map((city) => (
@@ -69,7 +69,7 @@ export function ProfileFields({ profile }: { profile?: Profile }) {
             ))}
           </select>
         </label>
-        <label className="block font-medium">
+        <label className="block font-semibold">
           Delivery address
           <input
             name="address"
@@ -83,7 +83,7 @@ export function ProfileFields({ profile }: { profile?: Profile }) {
         </label>
       </Group>
       <Group title="Money" hint="Genie warns you when an order costs more than this.">
-        <label className="block font-medium">
+        <label className="block font-semibold">
           Usual budget in ₹ (optional)
           <input
             name="budget"
@@ -103,10 +103,10 @@ export function ProfileFields({ profile }: { profile?: Profile }) {
 /** Where there is room, the title stands next to its fields. In the narrow sign-up form it is left out. */
 function Group({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
   return (
-    <section className="@2xl:grid @2xl:grid-cols-[15rem_1fr] @2xl:gap-10 @2xl:border-t @2xl:border-line @2xl:pt-8">
+    <section className="@2xl:grid @2xl:grid-cols-[15rem_1fr] @2xl:gap-10 @2xl:border-t-2 @2xl:border-black @2xl:pt-6">
       <div className="hidden @2xl:block">
-        <h2 className="text-base">{title}</h2>
-        <p className="mt-1 text-muted">{hint}</p>
+        <h2 className="display text-[2rem]">{title}</h2>
+        <p className="mt-2 text-muted">{hint}</p>
       </div>
       <div className="space-y-6">{children}</div>
     </section>

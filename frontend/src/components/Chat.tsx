@@ -22,7 +22,7 @@ import { CartBar } from "./CartBar";
 import { ChatLayout } from "./ChatLayout";
 import { Composer } from "./Composer";
 import { Conversation, type NewsItem } from "./Conversation";
-import { DishGridLoading } from "./DishGrid";
+import { DishStageLoading } from "./DishStage";
 import { FoodBoard } from "./FoodBoard";
 import { STATUS_NEWS } from "./OrderTracker";
 
@@ -95,12 +95,7 @@ export function Chat() {
           )}
         </div>
       }
-      food={
-        <div aria-hidden className="mx-auto w-full max-w-6xl px-4 pt-4 lg:px-10">
-          <div className="skeleton mt-1 mb-6 h-10 w-2/3 lg:mb-14 lg:w-96" />
-          <DishGridLoading />
-        </div>
-      }
+      food={<DishStageLoading />}
     />
   );
 }
@@ -210,7 +205,7 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
       <div
         ref={scroller}
         onScroll={({ currentTarget: el }) => setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 80)}
-        className="flex-1 overflow-y-auto"
+        className="relative flex-1 overflow-y-auto"
       >
         <div ref={content} className="px-4 py-4 lg:px-7 lg:py-5">
           <Conversation
@@ -222,7 +217,7 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
             onSay={send}
           />
           {error && (
-            <div role="alert" className="mt-5 space-y-3 rounded-xl bg-bad-soft p-4 text-bad">
+            <div role="alert" className="mt-5 space-y-3 rounded-2xl bg-bad-soft p-4 text-bad">
               <p>{readError(error)}</p>
               <button className="btn btn-plain" onClick={retry}>
                 Try again
@@ -235,7 +230,7 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
         <button
           aria-label="Go to the latest message"
           onClick={toBottom}
-          className="absolute bottom-32 left-1/2 flex size-11 -translate-x-1/2 items-center justify-center rounded-full border border-line bg-white text-brand shadow-float"
+          className="absolute bottom-32 left-1/2 flex size-11 -translate-x-1/2 items-center justify-center rounded-full bg-black text-white"
         >
           <ArrowDown size={20} aria-hidden />
         </button>
@@ -264,7 +259,7 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
     <ChatLayout
       topBar={
         hasMessages && (
-          <button onClick={onNewChat} disabled={busy} className="btn btn-plain min-h-10 px-3.5">
+          <button onClick={onNewChat} disabled={busy} className="btn btn-plain min-h-10 px-4">
             <SquarePen size={16} aria-hidden /> New chat
           </button>
         )

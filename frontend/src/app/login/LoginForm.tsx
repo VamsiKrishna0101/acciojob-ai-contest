@@ -36,26 +36,28 @@ export function LoginForm() {
   return (
     <>
       {!isNew && (
-        <div className="mt-8">
+        <div>
           <button
-            className="btn btn-main min-h-12 w-full"
+            className="btn btn-main min-h-15 w-full text-xl"
             disabled={busy}
             onClick={() => enter("/eval/token", DEMO_PROFILE)}
           >
             Try it without an account
           </button>
-          <p className="mt-2 text-[0.8125rem] text-muted">
+          <p className="mt-2.5 text-[0.9375rem] leading-snug text-muted">
             You get a test user in Bengaluru: vegetarian, no peanuts, ₹500 budget.
           </p>
         </div>
       )}
-      <h2 className="mt-8 border-t border-line pt-7 text-lg">{isNew ? "Create your account" : "Log in"}</h2>
-      <form onSubmit={submit} className="mt-4 space-y-4">
-        <label className="block font-medium">
+      <h2 className={`display text-[2.25rem] ${isNew ? "" : "mt-7 border-t-2 border-black pt-6"}`}>
+        {isNew ? "Create your account" : "Log in"}
+      </h2>
+      <form onSubmit={submit} className="mt-4 space-y-3.5">
+        <label className="block font-semibold">
           Email
           <input name="email" type="email" required autoComplete="email" className="field mt-1.5 font-normal" />
         </label>
-        <label className="block font-medium">
+        <label className="block font-semibold">
           Password
           <input
             name="password"
@@ -65,26 +67,26 @@ export function LoginForm() {
             autoComplete={isNew ? "new-password" : "current-password"}
             className="field mt-1.5 font-normal"
           />
-          {isNew && <span className="text-[0.8125rem] font-normal text-muted">At least 8 characters</span>}
+          {isNew && <span className="text-sm font-normal text-muted">At least 8 characters</span>}
         </label>
         {isNew && <ProfileFields />}
         {error && (
-          <p role="alert" className="rounded-lg bg-bad-soft px-3 py-2.5 text-bad">
+          <p role="alert" className="rounded-xl bg-bad-soft px-3.5 py-2.5 text-bad">
             {error}
           </p>
         )}
-        <button className={`btn min-h-12 w-full ${isNew ? "btn-main" : "btn-plain"}`} disabled={busy}>
+        <button className={`btn min-h-13 w-full text-lg ${isNew ? "btn-main" : "btn-plain"}`} disabled={busy}>
           {isNew ? "Create account" : "Log in"}
         </button>
       </form>
-      <p className="mt-5 text-muted">
+      <p className="mt-4">
         {isNew ? "Already have an account? " : "New here? "}
         <button
           onClick={() => {
             setIsNew(!isNew);
             setError("");
           }}
-          className="link-inline font-medium"
+          className="link-inline font-bold"
         >
           {isNew ? "Log in" : "Create an account"}
         </button>

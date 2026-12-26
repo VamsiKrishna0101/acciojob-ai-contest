@@ -9,7 +9,7 @@ export async function AppFrame({ ownTopBar = false, children }: { ownTopBar?: bo
   return (
     <div className="flex h-dvh flex-col">
       {!ownTopBar && <TopBar />}
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</div>
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</div>
       <TabBar />
     </div>
   );

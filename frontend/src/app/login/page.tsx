@@ -1,82 +1,58 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { DishPhoto } from "@/components/DishPhoto";
+import { DishCutout } from "@/components/DishPhoto";
 import { Logo, LogoMark } from "@/components/Logo";
 import { isLoggedIn } from "@/lib/session";
 import { LoginForm } from "./LoginForm";
 
-const WALL = [
-  ["Mysore Masala Dosa", "Hyderabadi Chicken Biryani", "Quinoa Salad", "Gulab Jamun"],
-  ["Paneer Butter Masala", "Lemon Rice", "Kung Pao Chicken", "Bhel Puri"],
-  ["Aloo Paratha", "Crab Masala", "Kadai Paneer", "Grilled Chicken Bowl"],
-];
-
 export default async function LoginPage() {
   if (await isLoggedIn()) redirect("/");
   return (
-    <div className="lg:grid lg:min-h-dvh lg:grid-cols-[minmax(28rem,2fr)_3fr]">
-      <main className="mx-auto flex w-full max-w-md flex-col px-5 py-7 lg:px-0">
+    <main className="lg:grid lg:min-h-dvh lg:grid-cols-[minmax(0,1fr)_27rem] 2xl:grid-cols-[minmax(0,1fr)_32rem]">
+      <section className="relative overflow-hidden bg-haldi px-4 pt-4 pb-40 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:px-10 lg:pt-6 lg:pb-9">
         <Logo />
-        <PhotoStrip />
-        <div className="my-auto py-8 lg:py-12">
-          <h1 className="display text-[3.25rem] sm:text-[4.25rem]">Say it. Genie orders it.</h1>
-          <p className="mt-4 text-base text-muted">
+        <h1 className="display relative z-10 mt-5 text-[min(24vw,9rem)] leading-[0.8] lg:mt-[4.5vh] lg:text-[min(17.5vw,36vh)]">
+          Say it.
+          <br />
+          Eat it.
+        </h1>
+        {/* In front of the letters. */}
+        <DishCutout
+          name="Veg Hakka Noodles"
+          sizes="(min-width: 1024px) 700px, 280px"
+          className="absolute! -right-[12vw] -bottom-10 z-20 h-60 w-[78vw] animate-serve drop-shadow-[0_2rem_1.5rem_rgb(0_0_0/0.3)] lg:-right-[5vw] lg:-bottom-[9vh] lg:h-[82vh] lg:w-[50vw]"
+        />
+        <Example />
+      </section>
+      <div className="mx-auto flex w-full max-w-lg flex-col justify-between gap-8 px-4 py-6 lg:px-10 lg:py-9">
+        <div className="lg:my-auto">
+          <p className="mb-6 text-xl leading-snug font-semibold">
             Genie knows your diet, your allergies and your budget. It shows you the bill and waits for your yes.
           </p>
           <LoginForm />
         </div>
-        <p className="text-[0.8125rem] text-muted">
+        <p className="text-sm text-muted">
           No real food or money is involved.{" "}
           <Link href="/credits" className="link-inline">
             Photo credits
           </Link>
         </p>
-      </main>
-      <PhotoWall />
-    </div>
-  );
-}
-
-/** Dishes from the menus, with an example of what Genie does. */
-function PhotoWall() {
-  return (
-    <aside aria-label="An example order" className="sticky top-0 hidden h-dvh overflow-hidden bg-deep lg:block">
-      <div aria-hidden className="absolute -inset-y-24 right-0 left-0 grid grid-cols-3 gap-4 px-4">
-        {WALL.map((column, index) => (
-          <div key={index} className={index === 1 ? "animate-settle-down pt-24" : "animate-settle-up"}>
-            {column.map((dish) => (
-              <DishPhoto key={dish} name={dish} sizes="22vw" className="mb-4 aspect-square w-full rounded-2xl" />
-            ))}
-          </div>
-        ))}
       </div>
-      <figure className="absolute bottom-10 left-1/2 w-[min(27rem,86%)] -translate-x-1/2 rounded-2xl bg-white p-5 shadow-[0_24px_64px_-12px_rgb(43_8_21/0.55)]">
-        <blockquote className="ml-auto w-fit rounded-2xl rounded-br-md bg-ink px-4 py-2.5 text-white">
-          Kuch teekha under 300, no peanuts, jaldi
-        </blockquote>
-        <figcaption className="mt-4 flex gap-3">
-          <LogoMark />
-          <div className="flex-1">
-            <p className="pt-1">Spicy, peanut free and 19 minutes away. Shall I order it?</p>
-            <div className="mt-3 flex items-center gap-3 border-t border-line pt-3">
-              <DishPhoto name="Mysore Masala Dosa" sizes="48px" className="size-12 rounded-lg" />
-              <span className="flex-1 font-semibold">Mysore Masala Dosa</span>
-              <span className="text-lg font-semibold">₹272</span>
-            </div>
-          </div>
-        </figcaption>
-      </figure>
-    </aside>
+    </main>
   );
 }
 
-/** The same idea in little space, for phones. */
-function PhotoStrip() {
+/** What a chat with Genie looks like. */
+function Example() {
   return (
-    <div aria-hidden className="mt-6 grid h-32 grid-cols-3 gap-2 sm:h-44 lg:hidden">
-      {["Mysore Masala Dosa", "Lemon Rice", "Paneer Butter Masala"].map((dish) => (
-        <DishPhoto key={dish} name={dish} sizes="33vw" className="h-full rounded-xl" />
-      ))}
-    </div>
+    <figure className="relative z-30 mt-auto hidden w-[21rem] text-lg leading-snug lg:block [@media(max-height:600px)]:hidden">
+      <blockquote className="w-fit rounded-3xl rounded-bl-md bg-black px-5 py-3 text-white">
+        Kuch teekha, 300 ke andar
+      </blockquote>
+      <figcaption className="mt-2.5 ml-6 flex gap-3 rounded-3xl rounded-br-md bg-white px-5 py-3">
+        <span className="flex-1">Hakka noodles, ₹272, 19 minutes away. Order kar doon?</span>
+        <LogoMark size={28} />
+      </figcaption>
+    </figure>
   );
 }

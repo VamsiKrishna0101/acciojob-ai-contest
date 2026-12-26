@@ -40,10 +40,7 @@ export function CartBar({
 
   return (
     <>
-      <aside
-        aria-label="Your cart"
-        className="hidden shrink-0 border-t border-line bg-white px-8 py-3.5 lg:block xl:px-10"
-      >
+      <aside aria-label="Your cart" className="hidden shrink-0 bg-black px-10 py-3 text-white lg:block">
         {ready ? (
           <CartRow
             cart={cart}
@@ -54,13 +51,16 @@ export function CartBar({
             isChecking={inView === "check"}
           />
         ) : (
-          <div aria-hidden className="skeleton h-12" />
+          <div aria-hidden className="h-14" />
         )}
       </aside>
 
       {hasButton && (
-        <div className="flex shrink-0 bg-white px-4 py-2 lg:hidden">
-          <button onClick={() => sheet.current?.showModal()} className="btn btn-main min-w-0 flex-1 justify-start">
+        <div className="flex shrink-0 bg-black lg:hidden">
+          <button
+            onClick={() => sheet.current?.showModal()}
+            className="btn min-h-12 min-w-0 flex-1 justify-start rounded-none px-4 text-white focus-visible:-outline-offset-4 focus-visible:outline-haldi"
+          >
             <ShoppingBag size={18} aria-hidden />
             <span className="flex-1 truncate text-left">
               {count > 0
@@ -75,12 +75,12 @@ export function CartBar({
         ref={sheet}
         aria-label="Your cart"
         onClick={(event) => event.target === event.currentTarget && event.currentTarget.close()}
-        className="mt-auto mb-0 max-h-[88dvh] w-full max-w-none animate-sheet overflow-y-auto rounded-t-2xl px-5 pt-5 pb-8 text-ink backdrop:bg-ink/50 lg:hidden"
+        className="mt-auto mb-0 max-h-[88dvh] w-full max-w-none animate-sheet overflow-y-auto rounded-t-3xl px-5 pt-6 pb-8 text-ink backdrop:bg-black/60 lg:hidden"
       >
         <button
           aria-label="Close the cart"
           onClick={() => sheet.current?.close()}
-          className="absolute top-3 right-3 flex size-11 items-center justify-center rounded-lg text-muted hover:bg-page"
+          className="absolute top-3 right-3 flex size-11 items-center justify-center rounded-full hover:bg-page"
         >
           <X size={22} aria-hidden />
         </button>
@@ -98,7 +98,7 @@ export function PageWithCart({ state, children }: { state: CartState; children: 
   const router = useRouter();
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
+      <main className="relative min-h-0 flex-1 overflow-y-auto">{children}</main>
       <CartBar
         state={state}
         onSay={(text) => {

@@ -48,7 +48,7 @@ export function Conversation({
       {messages.map((message) => (
         <div key={message.id} className="space-y-5 empty:hidden">
           {message.role === "user" ? (
-            <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-brand px-4 py-2.5 text-base whitespace-pre-wrap text-white">
+            <p className="ml-auto w-fit max-w-[85%] rounded-3xl rounded-br-md bg-black px-4.5 py-2.5 text-[1.0625rem] leading-snug whitespace-pre-wrap text-white">
               {textOf(message)}
             </p>
           ) : (
@@ -70,7 +70,7 @@ export function Conversation({
 function Opening({ profile }: { profile: Profile }) {
   const avoided = allergenWords(profile.allergens);
   return (
-    <p className="text-[1.0625rem] leading-relaxed">
+    <p className="text-lg leading-snug lg:text-xl lg:leading-snug">
       Tell me what you feel like eating. I only show {dietWord(profile.diet)} dishes {avoided && `without ${avoided} `}
       that deliver in {profile.city}.{" "}
       <Link href="/profile" className="link-inline">
@@ -87,7 +87,7 @@ function Reply({ message }: { message: ChatMessage }) {
   return (
     <div>
       <ToolTrace calls={calls} />
-      <div className="text-[1.0625rem] leading-relaxed whitespace-pre-wrap">{text}</div>
+      <div className="text-[1.0625rem] leading-normal whitespace-pre-wrap">{text}</div>
     </div>
   );
 }
@@ -95,7 +95,11 @@ function Reply({ message }: { message: ChatMessage }) {
 /** Order progress, pushed into the chat as it happens. */
 function News({ items }: { items: NewsItem[] }) {
   return items.map((item) => (
-    <p key={item.id} role="status" className="w-fit rounded-lg bg-good-soft px-3 py-2 font-medium text-good">
+    <p
+      key={item.id}
+      role="status"
+      className="w-fit rounded-xl bg-good-soft px-3.5 py-2 leading-snug font-semibold text-good"
+    >
       {item.text}
     </p>
   ));
@@ -108,7 +112,7 @@ function Answers({ options, onPick }: { options: [label: string, text: string][]
     <ul aria-label="Quick answers" className="flex flex-wrap gap-2">
       {options.map(([label, text]) => (
         <li key={label}>
-          <button onClick={() => onPick(text)} className="btn btn-plain min-h-10 rounded-full px-4 font-medium">
+          <button onClick={() => onPick(text)} className="btn btn-plain min-h-10 px-4 font-semibold">
             {label}
           </button>
         </li>

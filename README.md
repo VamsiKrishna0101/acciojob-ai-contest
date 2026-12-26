@@ -6,14 +6,14 @@ orders it after your yes.
 The project has three parts: a food ordering **backend**, an **MCP server** that any AI assistant can use, and
 **Genie**, a web agent built on that same MCP server.
 
-![Chat on the left, matching dishes on the right, and the cart below them](docs/food.jpg)
+![Chat on the left. On the right one dish, very large, on its own colour, with more dishes and the cart below](docs/food.jpg)
 
 [How it works and why: ARCHITECTURE.md](ARCHITECTURE.md)
 
 ## What it does
 
-- **Chat on the left, food on the right.** The right side always shows what the chat is about: dishes you can add with
-  one tap, then the bill to confirm, then the order on its way.
+- **Chat on the left, food on the right.** The right side always shows what the chat is about. First the dishes: one
+  large on its own colour, the others one tap away. Then the bill to confirm, then the order on its way.
 - **Visible steps.** Replies stream in, and every tool call is a readable line you can open.
 - **Browse too.** Every open restaurant and menu that fits you, with search and filters. A dish that is left out says
   why. The cart stays at the bottom of every page, and Genie takes over whenever you want.
@@ -27,11 +27,12 @@ The project has three parts: a food ordering **backend**, an **MCP server** that
 
 | Check the bill, then say yes | Live tracking | On a phone |
 |---|---|---|
-| ![The order preview with a button to place the order](docs/order.jpg) | ![An order that is being cooked, step by step](docs/tracking.jpg) | <img src="docs/phone.jpg" alt="Dishes above the chat on a phone" width="200"> |
+| ![Ready to order? The bill with a button to place the order](docs/order.jpg) | ![An order that is being cooked, step by step](docs/tracking.jpg) | <img src="docs/phone.jpg" alt="Dishes above the chat on a phone" width="200"> |
 
-The dataset has no pictures, so each of its 46 dishes got a real photo with a free licence (CC BY 2.0). The makers are
-credited in the app under *Photo credits*. A few show a close relative of the dish. A vegetarian dish never shows meat or
-fish.
+The dataset has no pictures, so each of its 46 dishes got a real photo with a free licence (CC BY 2.0), cut out of its
+background. The makers are credited in the app under *Photo credits*. A few show a close relative of the dish. A
+vegetarian dish never shows meat or fish. Which dish has which colour and word is one table,
+[`looks.ts`](frontend/src/lib/looks.ts).
 
 ## Eval results
 

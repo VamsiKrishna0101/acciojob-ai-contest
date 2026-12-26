@@ -3,7 +3,6 @@
 import { MessageCircle, Plug, ReceiptText, Store, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
 import { Logo } from "./Logo";
 
 const LINKS = [
@@ -16,31 +15,34 @@ const LINKS = [
 
 const isCurrent = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href)) || undefined;
 
-/** The top of every page. On the chat page (`split`) its left part continues the chat below it. */
-export function TopBar({ split = false, children }: { split?: boolean; children?: ReactNode }) {
+export function PageLinks() {
   const path = usePathname();
   return (
-    <header className={`flex h-14 shrink-0 border-b border-line lg:h-16 ${split ? "lg:border-b-0" : ""}`}>
-      <div
-        className={`flex flex-1 items-center justify-between px-4 lg:flex-none ${split ? "bg-page lg:w-96 lg:border-r lg:border-line lg:px-7 min-[90rem]:w-110" : "lg:px-8"}`}
-      >
-        <Link href="/" className="rounded-lg text-brand">
-          <Logo />
+    <nav aria-label="Main" className="flex items-center gap-1">
+      {LINKS.map(({ href, label }) => (
+        <Link
+          key={href}
+          href={href}
+          aria-current={isCurrent(path, href) && "page"}
+          className="flex min-h-10 items-center rounded-full px-3.5 font-semibold underline-offset-8 hover:underline aria-[current=page]:underline aria-[current=page]:decoration-[3px]"
+        >
+          {label}
         </Link>
-        {children}
+      ))}
+    </nav>
+  );
+}
+
+/** The top of every page but the chat, which has its own in ChatLayout. */
+export function TopBar() {
+  return (
+    <header className="flex h-14 shrink-0 items-center justify-between px-4 lg:h-16 lg:px-7">
+      <Link href="/" className="rounded-lg">
+        <Logo />
+      </Link>
+      <div className="max-lg:hidden">
+        <PageLinks />
       </div>
-      <nav aria-label="Main" className="ml-auto hidden items-center gap-1 px-6 lg:flex">
-        {LINKS.map(({ href, label }) => (
-          <Link
-            key={href}
-            href={href}
-            aria-current={isCurrent(path, href) && "page"}
-            className="flex min-h-10 items-center rounded-lg px-3.5 text-muted transition-colors hover:text-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink"
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
     </header>
   );
 }
@@ -58,7 +60,7 @@ export function TabBar() {
           key={href}
           href={href}
           aria-current={isCurrent(path, href) && "page"}
-          className="flex flex-1 flex-col items-center gap-1 pt-2 pb-1.5 text-xs font-medium text-muted aria-[current=page]:text-brand"
+          className="flex flex-1 flex-col items-center gap-1 pt-2 pb-1.5 text-xs font-semibold text-muted aria-[current=page]:text-ink"
         >
           <Icon size={21} aria-hidden />
           {short}

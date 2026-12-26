@@ -42,7 +42,7 @@ export function useAddDish(onCart: (cart: Cart) => void) {
         role="status"
         className={
           notice?.bad
-            ? "pointer-events-none sticky bottom-4 z-20 mx-auto w-fit max-w-[90%] rounded-xl bg-bad px-4 py-2.5 font-medium text-white shadow-float"
+            ? "pointer-events-none sticky bottom-4 z-20 mx-auto w-fit max-w-[90%] rounded-2xl bg-bad px-4 py-2.5 font-semibold text-white"
             : "sr-only"
         }
       >
@@ -51,9 +51,9 @@ export function useAddDish(onCart: (cart: Cart) => void) {
       <dialog
         ref={dialog}
         aria-labelledby="conflict-title"
-        className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-2xl p-6 text-ink backdrop:bg-ink/50"
+        className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-3xl p-6 text-ink backdrop:bg-black/60"
       >
-        <h2 id="conflict-title" className="display text-[1.75rem]">
+        <h2 id="conflict-title" className="display text-[2.5rem]">
           Start a new cart?
         </h2>
         <p className="mt-2 text-muted">

@@ -1,7 +1,5 @@
-import "@fontsource-variable/geist/wght.css";
-import "@fontsource-variable/newsreader/opsz.css";
-import "@fontsource/hind/devanagari-400.css";
-import "@fontsource/hind/devanagari-600.css";
+import "@fontsource-variable/anek-devanagari/wdth.css";
+import "@fontsource-variable/anek-latin/wdth.css";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";

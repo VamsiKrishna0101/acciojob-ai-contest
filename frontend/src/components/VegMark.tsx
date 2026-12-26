@@ -13,7 +13,7 @@ export function VegMark({ type, size = 14 }: { type: VegType; size?: number }) {
       viewBox="0 0 16 16"
       role="img"
       aria-label={LABELS[type]}
-      className="inline-block shrink-0"
+      className="inline-block shrink-0 align-[-0.1em]"
     >
       <title>{LABELS[type]}</title>
       <rect x="1" y="1" width="14" height="14" rx="3" fill="white" stroke={colour} strokeWidth="1.6" />
