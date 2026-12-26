@@ -63,6 +63,8 @@ export interface Violation {
   code: ViolationCode;
   message: string;
   dishId?: string;
+  /** Set for OVER_MAX_TOTAL: the total that was refused. */
+  total?: number;
 }
 
 export interface CartDecision {

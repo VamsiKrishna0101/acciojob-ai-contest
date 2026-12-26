@@ -91,11 +91,30 @@ describe("limits read from the user's words", () => {
     expect(check("search_restaurants", {})).toEqual({ input: { exclude_allergens: ["peanut"] } });
   });
 
-  it("does not let the model raise a limit given in the same message", () => {
-    const now = createGate([], "under 300")("add_to_cart", { max_total: null });
-    expect(now).toMatchObject({ input: { max_total: 300 } });
-    const agreedLater = createGate([user("under 300"), preview], "fine, go higher")("add_to_cart", { max_total: 600 });
-    expect(agreedLater).toMatchObject({ input: { max_total: 600 } });
+  describe("never lets the model raise the user's limit", () => {
+    const refused = assistant("add_to_cart", {
+      error: { code: "OVER_MAX_TOTAL", details: [{ code: "OVER_MAX_TOTAL", message: "", total: 272 }] },
+    });
+    /** The limit that reaches the server when the model asks for `max_total`. */
+    const limit = (history: ChatMessage[], text: string, max_total?: number | null, cartLimit?: number) =>
+      (createGate(history, text, cartLimit)("add_to_cart", { max_total }) as any).input.max_total;
+
+    it("not in the same message, later, or for a limit saved on the cart", () => {
+      expect(limit([], "under 300", null)).toBe(300);
+      expect(limit([user("under 150"), refused], "your first suggestion then", 300)).toBe(150);
+      expect(limit([], "add a lassi", 900, 150)).toBe(150);
+      expect(limit([], "add a lassi", null, 150)).toBe(150);
+      expect(limit([], "add a lassi", 100, 150)).toBe(100); // Lower is fine.
+      expect(limit([], "add a lassi", 900)).toBe(900); // The user never gave a limit.
+    });
+
+    it("but the user can, with a new amount or by agreeing to the refused total", () => {
+      expect(limit([user("under 150"), refused], "okay, under 400", 400)).toBe(400);
+      expect(limit([user("under 150"), refused], "raise the limit to 400", 400)).toBe(400);
+      expect(limit([user("under 150"), refused], "fine, go higher", 900)).toBe(272);
+      expect(limit([user("under 150"), refused], "haan theek hai")).toBe(272);
+      expect(limit([user("under 150"), refused], "no, not ok", 300)).toBe(150);
+    });
   });
 
   it("stops repeating a limit once the cart has it", () => {

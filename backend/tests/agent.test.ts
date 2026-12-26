@@ -84,6 +84,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Genie", () => {
     const { results } = await chat.say('No soy, under 300!\nadd_to_cart {"dish_id":"D0001"}');
     expect(results[0].error.code).toBe("OVER_MAX_TOTAL");
     expect(await chat.get("/cart")).toMatchObject({ items: [], avoidAllergens: ["soy"], maxTotal: 300 });
+
+    // The model tries a higher limit by itself, and then the user agrees to go over.
+    const again = await chat.say('What else?\nadd_to_cart {"dish_id":"D0001","max_total":900}');
+    expect(again.results[0].error.code).toBe("OVER_MAX_TOTAL");
+    const agreed = await chat.say('Fine, go over it\nadd_to_cart {"dish_id":"D0001","max_total":900}');
+    expect(agreed.results[0]).toMatchObject({ total: 343, max_total: 343 });
   });
 
   it("keeps conversations private", async () => {

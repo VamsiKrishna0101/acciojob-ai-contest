@@ -147,6 +147,7 @@ export function checkCart(
     violations.push({
       code: "OVER_MAX_TOTAL",
       message: `The total ${rupees(total)} is over the ${rupees(context.maxTotal)} limit for this order.`,
+      total,
     });
   }
 

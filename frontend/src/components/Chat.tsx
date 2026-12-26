@@ -243,13 +243,16 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
             {messages.length === 0 ? (
               <Welcome suggestions={suggestions} profile={profile} onPick={send} />
             ) : (
-              <button
-                onClick={onNewChat}
-                disabled={busy}
-                className="mb-5 flex items-center gap-1.5 text-[0.95rem] text-kokum-soft hover:text-kokum"
-              >
-                <MessageSquarePlus size={17} aria-hidden /> New chat
-              </button>
+              <>
+                <h1 className="sr-only">Chat with Genie</h1>
+                <button
+                  onClick={onNewChat}
+                  disabled={busy}
+                  className="mb-5 flex items-center gap-1.5 text-[0.95rem] text-kokum-soft hover:text-kokum"
+                >
+                  <MessageSquarePlus size={17} aria-hidden /> New chat
+                </button>
+              </>
             )}
 
             <div className="space-y-6">

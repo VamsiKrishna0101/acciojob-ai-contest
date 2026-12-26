@@ -96,7 +96,7 @@ working after 10 minutes or when anything in the order changes.
 
 | Command | What it checks |
 |---|---|
-| `npm test` in `backend` | 99 tests: guardrails, API, MCP with two client versions, and the agent with a scripted LLM that obeys attackers. Set `TEST_DATABASE_URL` to a separate, throwaway Postgres, or the integration tests are skipped |
+| `npm test` in `backend` | 101 tests: guardrails, API, MCP with two client versions, and the agent with a scripted LLM that obeys attackers. Set `TEST_DATABASE_URL` to a separate, throwaway Postgres, or the integration tests are skipped |
 | `npm test` in `frontend` | 8 browser tests on laptop and phone: a full order, two confirmations, group order, login. Needs `npm run build` and a migrated, seeded `TEST_DATABASE_URL` |
 | `npm run evals` in `backend` | The 40 sample intents with the real LLM. Needs the backend running |
 

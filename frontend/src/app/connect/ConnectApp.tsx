@@ -61,7 +61,7 @@ function Snippet({ label, text }: { label: string; text: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="mt-3 rounded-lg bg-kokum p-4 text-white">
-      <pre aria-label={label} className="overflow-x-auto text-sm leading-relaxed">
+      <pre aria-label={label} role="region" tabIndex={0} className="overflow-x-auto text-sm leading-relaxed">
         {text}
       </pre>
       <button

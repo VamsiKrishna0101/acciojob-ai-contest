@@ -8,12 +8,14 @@ import type { ChatMessage } from "./agent.types.js";
 type ToolInput = Record<string, unknown>;
 type Decision = { input: ToolInput } | { blocked: { code: string; message: string } };
 
-export function createGate(history: readonly ChatMessage[], userText: string) {
+/** `cartLimit` is the limit already saved on the user's cart, if any. */
+export function createGate(history: readonly ChatMessage[], userText: string, cartLimit: number | null = null) {
   const confirmationId = findShownConfirmation(history);
   const saidYes = isYes(userText);
   const allergens = [...new Set([...history.flatMap(findAllergensIn), ...findAllergens(userText)])];
   const limitNow = findMaxTotal(userText);
-  const limitBefore = findOpenLimit(history);
+  const limitBefore = findOpenLimit(history) ?? cartLimit ?? undefined;
+  const agreedTotal = agrees(userText) ? findRefusedTotal(history) : undefined;
   let orderAttempted = false;
 
   return function check(tool: string, input: ToolInput): Decision {
@@ -53,7 +55,7 @@ export function createGate(history: readonly ChatMessage[], userText: string) {
 
       case "add_to_cart": {
         const next = withAllergens(input, "avoid_allergens", allergens);
-        const maxTotal = chooseMaxTotal(input.max_total as number | null | undefined, limitNow, limitBefore);
+        const maxTotal = chooseMaxTotal(input.max_total as number | null | undefined, limitNow, limitBefore, agreedTotal);
         return { input: maxTotal === undefined ? next : { ...next, max_total: maxTotal } };
       }
 
@@ -93,10 +95,31 @@ export function isYes(text: string): boolean {
   return clean.length <= MAX_YES_LENGTH && YES.test(clean) && !NOT_A_CLEAR_YES.test(clean);
 }
 
-/** A limit in this message always holds. An older one is only a default. */
-function chooseMaxTotal(fromModel: number | null | undefined, now?: number, before?: number) {
-  if (now !== undefined) return Math.min(now, fromModel ?? now);
-  return fromModel === undefined ? before : fromModel;
+/**
+ * The model may lower the user's limit but never raise it. In an eval, it answered a
+ * refusal at ₹150 by sending ₹300. Only the user can raise it, with a new amount or by
+ * agreeing to the total that was refused.
+ */
+function chooseMaxTotal(fromModel: number | null | undefined, now?: number, before?: number, agreedTotal = 0) {
+  if (now === undefined && before === undefined) return fromModel;
+  const highest = now ?? Math.max(before!, agreedTotal);
+  return Math.min(fromModel ?? highest, highest);
+}
+
+/** Looser than isYes, because going over a limit still doesn't order anything. */
+function agrees(text: string): boolean {
+  return (
+    /\b(yes|yeah|yep|ok|okay|sure|fine|go (ahead|higher|over)|no problem|haan?|ji|theek|thik|chalega)\b|हाँ|हां|ठीक|चलेगा/iu.test(text) &&
+    !/\b(no(?! problem)|not|don'?t|never|nahi|nahin|mat)\b|नहीं|मत/iu.test(text)
+  );
+}
+
+/** The total that was over the limit, if Genie's last message was about that. */
+function findRefusedTotal(history: readonly ChatMessage[]): number | undefined {
+  const last = history.at(-1);
+  if (last?.role !== "assistant") return undefined;
+  const refusal = toolResults(last).findLast(({ output }) => output.error?.code === "OVER_MAX_TOTAL")?.output.error;
+  return refusal?.details?.find?.((violation: { total?: number }) => violation.total)?.total;
 }
 
 /** A limit the user gave earlier that the cart doesn't know about yet. */

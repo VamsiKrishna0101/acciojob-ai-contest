@@ -110,6 +110,16 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("API", () => {
       expect(dishesIn(biryani.noMatch.alternatives).every((d) => d.name.includes("Paneer"))).toBe(true);
     });
 
+    it("offers the cheapest safe dishes when nothing fits the price limit", async () => {
+      // The cheapest dish this user can eat in Hyderabad costs ₹184.
+      const user = await client({ diet: "veg", allergens: ["tree_nut"], city: "Hyderabad" });
+      const { noMatch } = await search(user, { cuisine: "Desserts", maxPrice: "150" });
+      const offered = dishesIn(noMatch.alternatives);
+      expect(Math.min(...offered.map((d) => d.price))).toBe(184);
+      expect(offered.every((d) => d.vegType === "veg" && !d.allergens.includes("tree_nut"))).toBe(true);
+      expect(noMatch.alternativesNote).toContain("break a limit");
+    });
+
     it("never leaks an injected description", async () => {
       const user = await client();
       const menu = (await user("get", "/restaurants/R007/menu")).body;

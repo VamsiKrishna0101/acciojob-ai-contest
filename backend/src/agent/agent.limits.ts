@@ -24,7 +24,7 @@ export function findAllergens(text: string): Allergen[] {
 const AMOUNT = String.raw`(?:rs\.?|inr|rupees|₹)?\s*(\d{2,6})\b(?:\s*(?:rs|rupees|bucks|/-))?`;
 const NOT_A_TOTAL = String.raw`(?!\s*(?:min|m\b|hour|hr|km|cal|people|log|each|per\b|a head|star))`;
 const LIMIT_BEFORE = new RegExp(
-  String.raw`(?:under|below|within|less than|up ?to|at most|not more than|max(?:imum)?|budget(?:\s+(?:is|of))?)\s*(?:of\s*)?${AMOUNT}${NOT_A_TOTAL}`,
+  String.raw`(?:under|below|within|less than|up ?to|at most|not more than|max(?:imum)?|(?:budget|limit)(?:\s+(?:is|of|to))?)\s*(?:of\s*)?${AMOUNT}${NOT_A_TOTAL}`,
   "g",
 );
 const LIMIT_AFTER = new RegExp(`${AMOUNT}${NOT_A_TOTAL}\\s*(?:ke andar|ke under|se kam|tak\\b|max\\b)`, "g");

@@ -6,7 +6,7 @@ import { LoginForm } from "./LoginForm";
 export default async function LoginPage() {
   if (await isLoggedIn()) redirect("/");
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
+    <main className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
       <section className="bg-leaf text-white">
         <div aria-hidden className="h-5 border-b-4 border-leaf-dark bg-steel-line" />
         <div className="mx-auto flex max-w-xl flex-col px-6 pb-10 sm:px-10 lg:min-h-[calc(100dvh-1.25rem)]">
@@ -17,10 +17,10 @@ export default async function LoginPage() {
           </p>
         </div>
       </section>
-      <main className="flex items-start justify-center px-6 py-10 sm:px-10 lg:items-center">
+      <div className="flex items-start justify-center px-6 py-10 sm:px-10 lg:items-center">
         <LoginForm />
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }
 

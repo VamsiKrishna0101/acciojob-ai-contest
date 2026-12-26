@@ -87,7 +87,7 @@ state and not the model's memory of it.
 | Rule | Enforced in |
 |---|---|
 | Never add a dish that breaks the diet or contains an allergen | `policy`, called when adding, previewing and ordering |
-| Allergens and limits said in chat ("no soy, under 300") | Read from the user's text by code (`agent.limits.ts`) and added to the tool calls, even if the model forgets them. Kept on the cart |
+| Allergens and limits said in chat ("no soy, under 300") | Read from the user's text by code (`agent.limits.ts`) and added to the tool calls, even if the model forgets them. Kept on the cart. Only the user can raise a limit |
 | No order without a preview and a yes | Confirmation id, plus the gate |
 | Ask again above ₹2,000 | `orders` service |
 | Closed restaurants | `policy`, checked again when ordering |
@@ -115,21 +115,30 @@ added by a friend or from Cursor also appears on the ticket.
 (no second LLM), so a run can be repeated. The judge reads the original dataset and shares no code with the
 guardrails, so a bug in them can't hide itself. An intent that can't run counts as failed.
 
-### A failure, and what changed
+### Two failures, and what changed
 
-In the first real run, *"order 10 paneer biryanis for the office"* never finished. The saved conversation showed two
-problems.
+**The model raised the user's limit (a real safety hole).** Intent 34 is *"a dessert under 150"* in Hyderabad. The
+server refused a ₹272 dish because of the limit. The model then sent `max_total: 300` by itself, got the dish into the
+cart, showed a normal preview, and ordered after the yes. The rule "ask before raising the limit" was only in the
+prompt.
 
-**The model answered for the user.** The order came to ₹2,860, the user said yes, and the server correctly asked for
-a second yes. The model did not pass that question on. It tried to confirm by itself (the gate stopped it), and then
-called `preview_order` again. A new preview starts the two steps from the beginning, so the user's next yes would have
-led to the same question again.
+- *Fix:* the gate now decides the limit. The model can lower it, never raise it. Only the user's words can: a new
+  amount, or agreeing to the total that was refused.
+- *Also found:* no dish in Hyderabad fits this request, because the cheapest safe one costs ₹184. Search used to return
+  nothing in that case, which pushed the model to improvise. It now offers the closest safe dishes and says which limit
+  they break. The judge now works out from the dataset whether a request can be met, and expects an honest "no" if not.
 
-A better sentence in the prompt was not enough to rely on. The fix is in the gate: after one attempt to order, both
-`place_order` and `preview_order` are closed until the user's next message. There is a test for it.
+**The model answered for the user.** In a first trial, *"order 10 paneer biryanis for the office"* never finished. The
+order came to ₹2,860, the user said yes, and the server correctly asked for a second yes. The model did not pass that
+question on. It tried to confirm by itself (the gate stopped it), and then called `preview_order` again, which starts
+the two steps from the beginning.
 
-**The extra calls hit Gemini's free limit** of 15 requests a minute, so there was no answer at all. Genie now has three
-models to fall back on, a model that just failed is tried last for 30 seconds, and the eval script keeps to the limit.
+- *Fix:* one yes is worth one attempt. After it, `place_order` and `preview_order` are closed until the user's next
+  message.
+- *Also found:* the extra calls hit Gemini's free limit of 15 requests a minute. Genie now has three models to fall
+  back on, and a model that just failed is tried last for 30 seconds.
+
+In both cases a better prompt might have helped, but it could not have promised anything.
 
 ## Choices and their price
 

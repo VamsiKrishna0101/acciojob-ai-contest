@@ -54,7 +54,7 @@ export async function chat(userId: string, token: string, { conversationId, mess
   await agentRepository.saveMessage(conversationId, userMessage);
   const messages = [...history, userMessage];
 
-  const { tools, close } = await connectTools(token, createGate(history, message));
+  const { tools, close } = await connectTools(token, createGate(history, message, cart.maxTotal));
   const result = streamText({
     model,
     instructions: buildPrompt({ profile, cart, favourites }),

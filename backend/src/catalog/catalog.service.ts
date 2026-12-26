@@ -57,7 +57,13 @@ export async function search(userId: string, filters: SearchFilters): Promise<Se
     noMatch: {
       reason: emptiedBy.reason,
       alternativesNote: alternatives.note,
-      alternatives: toHits(alternatives.found, filters, profile, ALTERNATIVES_LIMIT),
+      alternatives: toHits(
+        alternatives.found,
+        // With a price limit, the cheapest dishes come closest.
+        filters.maxPrice != null ? { ...filters, sortBy: "price" } : filters,
+        profile,
+        ALTERNATIVES_LIMIT,
+      ),
     },
   };
 }
@@ -181,9 +187,14 @@ function findAlternatives(all: Candidate[], steps: Step[], emptiedBy: Step, filt
     words.some((word) => matchesAll([word], `${dish.name} ${restaurant.cuisine}`)),
   );
   const found = similar.length > 0 ? similar : allowed;
-  return found.length > 0
-    ? { found, note: "These are different dishes that fit the user's diet, allergens and limits." }
-    : { found, note: "There are no close alternatives. Ask the user which limit to relax." };
+  if (found.length > 0) {
+    return { found, note: "These are different dishes that fit the user's diet, allergens and limits." };
+  }
+  // Nothing safe fits every limit, so offer what comes closest.
+  const closest = applySteps(all, steps.filter((step) => step.kind === "safety")).left;
+  return closest.length > 0
+    ? { found: closest, note: "Nothing fits every limit. These are safe for the user but break a limit: say which one, and ask." }
+    : { found: closest, note: "Nothing in this city is safe for the user." };
 }
 
 function toHits(candidates: Candidate[], filters: SearchFilters, profile: Profile, limit: number): SearchHit[] {
