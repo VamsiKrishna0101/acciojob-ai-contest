@@ -4,13 +4,13 @@ import { ChevronRight, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { PageWithCart } from "@/components/CartPanel";
+import { PageWithCart } from "@/components/CartBar";
 import { DishCard } from "@/components/DishCard";
 import { DishPhoto } from "@/components/DishPhoto";
 import { Rating } from "@/components/Rating";
 import { api, errorText, toYou } from "@/lib/api";
 import { distinctDishes } from "@/lib/dishes";
-import { allergenWords, dietWord, type Profile, type SearchHit, type SearchResult } from "@/lib/types";
+import { allergenWords, dietWord, type Cart, type Profile, type SearchHit, type SearchResult } from "@/lib/types";
 import { useAddDish } from "@/lib/useAddDish";
 import { useCart } from "@/lib/useCart";
 
@@ -192,7 +192,7 @@ export function RestaurantList() {
 
         <div className="divide-y divide-line">
           {hits.map((hit) => (
-            <RestaurantRow key={hit.id} hit={hit} adding={adding} onAdd={add} />
+            <RestaurantRow key={hit.id} hit={hit} cart={cartState.cart} adding={adding} onAdd={add} />
           ))}
         </div>
       </div>
@@ -204,10 +204,12 @@ export function RestaurantList() {
 /** One restaurant with its best dishes for this user. */
 function RestaurantRow({
   hit,
+  cart,
   adding,
   onAdd,
 }: {
   hit: SearchHit;
+  cart: Cart;
   adding: string;
   onAdd: (dish: { id: string; name: string }) => void;
 }) {
@@ -234,6 +236,7 @@ function RestaurantRow({
       <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
         {distinctDishes(hit.dishes)
           .slice(0, DISHES)
+          .map((dish) => ({ ...dish, count: cart.items.find((line) => line.dishId === dish.id)?.quantity }))
           .map((dish) => (
             <li key={dish.id}>
               <DishCard
@@ -245,9 +248,9 @@ function RestaurantRow({
                     aria-label={`Add ${dish.name} from ${hit.name}`}
                     disabled={adding === dish.id}
                     onClick={() => onAdd(dish)}
-                    className="absolute right-2 bottom-2 flex size-11 items-center justify-center rounded-xl bg-white text-brand shadow-float transition-colors hover:bg-brand hover:text-white"
+                    className={`absolute right-2 bottom-2 flex size-11 items-center justify-center rounded-xl font-semibold shadow-float transition-colors hover:bg-brand hover:text-white ${dish.count ? "bg-good text-white" : "bg-white text-brand"}`}
                   >
-                    <Plus size={22} aria-hidden />
+                    {dish.count ?? <Plus size={22} aria-hidden />}
                   </button>
                 }
               />

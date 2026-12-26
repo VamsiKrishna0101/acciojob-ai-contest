@@ -83,11 +83,14 @@ function describe({ name, input, output, running }: ToolCall): string {
   }
 }
 
+const foodOf = (cuisine: string) =>
+  ({ Desserts: "desserts", Healthy: "healthy dishes", "Street Food": "street food" })[cuisine] ?? `${cuisine} dishes`;
+
 function describeSearch(input: Record<string, any>): string {
   const adjectives = [input.min_spice >= 3 && "spicy", input.max_spice <= 2 && "mild", input.veg_only && "veg"].filter(
     Boolean,
   );
-  const subject = input.query ? `“${input.query}”` : input.cuisine ? `${input.cuisine} dishes` : "dishes";
+  const subject = input.query ? `“${input.query}”` : input.cuisine ? foodOf(input.cuisine) : "dishes";
   const limits = [
     input.exclude_allergens?.length && `without ${input.exclude_allergens.join(", ").replaceAll("_", " ")}`,
     input.max_price && `up to ${rupees(input.max_price)}`,

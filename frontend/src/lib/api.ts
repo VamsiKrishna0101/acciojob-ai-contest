@@ -24,9 +24,13 @@ export async function api<T>(path: string, options: { method?: string; body?: ob
   return data as T;
 }
 
-/** The backend writes for people and for AI models: "the user's budget" is "your budget" on a page. */
+/** The backend writes for people and for AI models: "the user's budget" is "your budget" on a page, and advice to the model is left out. */
 export const toYou = (text: string) =>
-  text.replaceAll("the user's", "your").replaceAll("the user asks", "you ask").replaceAll("the user", "you");
+  text
+    .replaceAll(/ Ask the user [^.]*\./g, "")
+    .replaceAll("the user's", "your")
+    .replaceAll("the user asks", "you ask")
+    .replaceAll("the user", "you");
 
 export const rupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
 

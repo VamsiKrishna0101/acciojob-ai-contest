@@ -121,7 +121,7 @@ export interface Suggestions {
   chips: { label: string; prompt: string }[];
 }
 
-export type ChatMessage = UIMessage<{ model?: string; durationMs?: number }>;
+export type ChatMessage = UIMessage<{ language?: "english" | "hinglish" | "hindi" | "other" }>;
 
 /** A tool call inside a message. Tool results use the MCP server's snake_case names. */
 export interface ToolCall {
@@ -151,6 +151,8 @@ export function toolCallsOf(message: ChatMessage): ToolCall[] {
 export function textOf(message: ChatMessage): string {
   return message.parts.map((part) => (part.type === "text" ? part.text : "")).join("");
 }
+
+export type Preview = NonNullable<ReturnType<typeof pendingPreview>>;
 
 /** The preview waiting for a yes, if this message ends with one. */
 export function pendingPreview(message: ChatMessage | undefined) {

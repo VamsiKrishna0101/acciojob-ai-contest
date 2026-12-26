@@ -6,26 +6,28 @@ orders it after your yes.
 The project has three parts: a food ordering **backend**, an **MCP server** that any AI assistant can use, and
 **Genie**, a web agent built on that same MCP server.
 
-![Genie finds a dish, shows its steps and waits for a yes](docs/order.png)
+![Chat on the left, matching dishes on the right, and the cart below them](docs/food.png)
 
 [How it works and why: ARCHITECTURE.md](ARCHITECTURE.md)
 
 ## What it does
 
-- **Chat with visible steps.** Replies stream in, and every tool call is a readable line you can open.
+- **Chat on the left, food on the right.** The right side always shows what the chat is about: dishes you can add with
+  one tap, then the bill to confirm, then the order on its way.
+- **Visible steps.** Replies stream in, and every tool call is a readable line you can open.
 - **Browse too.** Every open restaurant and menu that fits you, with search and filters. A dish that is left out says
-  why. The cart stays next to every page, and Genie takes over whenever you want.
+  why. The cart stays at the bottom of every page, and Genie takes over whenever you want.
 - **Safe by code.** Diet, allergens, spending limits and "ask before ordering" are checked by the server, not by the
   prompt. Above ₹2,000 it asks twice.
 - **Live cart.** The cart updates while Genie works, and also when you order from Claude Code or a friend adds a dish.
-- **Live tracking.** Order progress is pushed into the chat and to the orders page, where you can cancel or order again.
+- **Live tracking.** Order progress is pushed into the open page and the chat, where you can cancel or order again.
 - **Your usual.** Genie remembers what you order most and offers it.
 - **Extras:** voice in and out, Hinglish, group orders through a shared link, and ideas that fit the time of day and
   the weather.
 
-| Browse what fits you | Live tracking in the chat | On a phone |
+| Check the bill, then say yes | Live tracking | On a phone |
 |---|---|---|
-| ![Restaurants and their best dishes](docs/restaurants.png) | ![Order progress in the chat](docs/tracking.png) | <img src="docs/phone.png" alt="Restaurants on a phone" width="200"> |
+| ![The order preview with a button to place the order](docs/order.png) | ![An order that is being cooked, step by step](docs/tracking.png) | <img src="docs/phone.png" alt="Dishes above the chat on a phone" width="200"> |
 
 The dataset has no pictures, so each of its 46 dishes got a real photo with a free licence (CC BY 2.0). The makers are
 credited in the app under *Photo credits*. A few show a close relative of the dish. A vegetarian dish never shows meat or
@@ -150,8 +152,8 @@ working after 10 minutes or when anything in the order changes.
 
 | Command | What it checks |
 |---|---|
-| `npm test` in `backend` | 102 tests: guardrails, API, MCP with two client versions, and the agent with a scripted LLM that obeys attackers. Set `TEST_DATABASE_URL` to a separate, throwaway Postgres, or the integration tests are skipped |
-| `npm test` in `frontend` | 15 browser test runs, 13 on a laptop and 2 on a phone: a full order, two confirmations, spending limit, group order, browsing, cancelling, login. Needs `npm run build` and a migrated, seeded `TEST_DATABASE_URL` |
+| `npm test` in `backend` | 103 tests: guardrails, API, MCP with two client versions, and the agent with a scripted LLM that obeys attackers. Set `TEST_DATABASE_URL` to a separate, throwaway Postgres, or the integration tests are skipped |
+| `npm test` in `frontend` | 17 browser test runs, 14 on a laptop and 3 on a phone: a full order, two confirmations, spending limit, group order, browsing, cancelling, login. Needs `npm run build` and a migrated, seeded `TEST_DATABASE_URL` |
 | `npm run evals` in `backend` | The 40 sample intents with the real LLM. Needs the backend running. Takes about 30 minutes, to stay within Gemini's free 15 requests a minute; with a paid key, set `EVAL_REQUESTS_PER_MINUTE=300`. Add `-- --only 1,5` for a few |
 
 The first two also run in GitHub Actions on every push.

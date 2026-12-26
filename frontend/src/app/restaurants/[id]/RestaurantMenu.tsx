@@ -4,7 +4,7 @@ import { ArrowLeft, ChevronDown, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { PageWithCart } from "@/components/CartPanel";
+import { PageWithCart } from "@/components/CartBar";
 import { DishPhoto } from "@/components/DishPhoto";
 import { MenuList } from "@/components/MenuList";
 import { Rating } from "@/components/Rating";

@@ -33,6 +33,7 @@ export function StatusBadge({ status }: { status: OrderStatus }) {
   );
 }
 
+/** The steps of an order from left to right. */
 export function OrderTracker({ order }: { order: Order }) {
   if (order.status === "CANCELLED") return <StatusBadge status="CANCELLED" />;
   const current = STEPS.findIndex((step) => step.status === order.status);
@@ -53,6 +54,41 @@ export function OrderTracker({ order }: { order: Order }) {
               {label}
             </span>
             {at && <span className="block text-xs text-muted">{time(at)}</span>}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** The same steps from top to bottom, for a place with more room. */
+export function OrderTimeline({ order }: { order: Order }) {
+  const current = STEPS.findIndex((step) => step.status === order.status);
+  return (
+    <ol aria-label="Order progress">
+      {STEPS.map(({ status, label }, index) => {
+        const at = order.history.find((event) => event.status === status)?.at;
+        const isDone = index <= current;
+        return (
+          <li
+            key={status}
+            aria-current={index === current ? "step" : undefined}
+            className={`relative flex min-h-13 gap-4 text-lg ${index === current ? "font-semibold" : isDone ? "" : "text-muted"}`}
+          >
+            {index < STEPS.length - 1 && (
+              <span
+                aria-hidden
+                className={`absolute top-3 -bottom-2 left-[0.4375rem] w-0.5 transition-colors duration-700 ${index < current ? "bg-good" : "bg-line"}`}
+              />
+            )}
+            <span
+              aria-hidden
+              className={`relative mt-1.5 size-4 shrink-0 rounded-full border-2 transition-colors duration-700 ${isDone ? "border-good bg-good" : "border-edge bg-white"}`}
+            />
+            <span>
+              {label}
+              {at && <span className="ml-3 text-[0.875rem] font-normal text-muted">{time(at)}</span>}
+            </span>
           </li>
         );
       })}

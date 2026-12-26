@@ -3,7 +3,7 @@ import { Chat } from "@/components/Chat";
 
 export default function HomePage() {
   return (
-    <AppFrame>
+    <AppFrame ownTopBar>
       <Chat />
     </AppFrame>
   );

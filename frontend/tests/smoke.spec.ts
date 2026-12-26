@@ -24,7 +24,7 @@ test("order from the first message to the door @phone", async ({ page, isMobile 
   await expect(trace).toContainText("Searched for spicy dishes");
   await expect(trace).toContainText("Cart now has 1 ×");
   await expect(preview(page)).toBeVisible();
-  if (!isMobile) await expect(cart(page).getByRole("button", { name: "Review and order" })).toBeVisible();
+  if (!isMobile) await expect(cart(page).getByRole("button", { name: /^One more/ })).toBeVisible();
 
   await ask(page, "make it two");
   await expect(preview(page)).toContainText("2 ×");
@@ -43,6 +43,19 @@ test("order from the first message to the door @phone", async ({ page, isMobile 
   await expect(progress).toBeVisible();
   await page.getByRole("button", { name: "New chat" }).click();
   await expect(page.getByRole("button", { name: /Your usual from/ })).toBeVisible();
+});
+
+test("the food side follows the chat, and a dish can be added from it @phone", async ({ page, isMobile }) => {
+  await enterAsTestUser(page);
+  const dishes = page.getByRole("list", { name: "Dishes" });
+  await expect(dishes.getByRole("listitem").first()).toBeVisible();
+  await ask(page, "show me some options");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("South Indian");
+
+  await dishes.getByRole("button", { name: /^Add / }).nth(1).click();
+  await expect(dishes.getByText("1 in cart")).toBeVisible();
+  if (isMobile) await expect(page.getByRole("button", { name: /1 dish in your cart/ })).toBeVisible();
+  else await expect(cart(page).getByRole("button", { name: "Review and order" })).toBeVisible();
 });
 
 test("an order above ₹2,000 needs two confirmations", async ({ page }) => {
@@ -113,7 +126,7 @@ test("find a dish without the chat, then order it with Genie @phone", async ({ p
   await expect(page).toHaveURL(/cuisine=South\+Indian&query=dosa/);
   const add = page.getByRole("button", { name: /^Add .*Dosa.* from/ });
   await add.first().click();
-  await expect(page.getByText(/Dosa.* is in your cart/)).toBeVisible();
+  await expect(page.getByText(/Dosa.* is in your cart/)).toBeAttached(); // Said to screen readers, the cart shows it.
 
   // Ordering goes through the chat: a preview, and then a yes.
   if (isMobile) await page.getByRole("button", { name: /1 dish in your cart/ }).click();

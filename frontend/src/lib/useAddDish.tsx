@@ -1,10 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { ApiError, api, errorText } from "./api";
 import type { Cart } from "./types";
-
-const NOTICE_MS = 3000;
 
 interface Wanted {
   id: string;
@@ -18,13 +16,6 @@ export function useAddDish(onCart: (cart: Cart) => void) {
   /** A dish from another restaurant, waiting for the user's decision. */
   const [conflict, setConflict] = useState<Wanted | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-
-  // Good news goes away by itself, a problem stays until the next try.
-  useEffect(() => {
-    if (!notice || notice.bad) return;
-    const timer = setTimeout(() => setNotice(null), NOTICE_MS);
-    return () => clearTimeout(timer);
-  }, [notice]);
 
   async function add(dish: Wanted, replaceCart = false) {
     setAdding(dish.id);
@@ -46,9 +37,14 @@ export function useAddDish(onCart: (cart: Cart) => void) {
 
   const messages = (
     <>
+      {/* The cart shows a new dish by itself, so only a screen reader needs the words. */}
       <p
         role="status"
-        className={`pointer-events-none sticky bottom-4 z-20 mx-auto w-fit max-w-[90%] rounded-xl px-4 py-2.5 font-medium text-white shadow-float ${notice ? "" : "invisible"} ${notice?.bad ? "bg-bad" : "bg-ink"}`}
+        className={
+          notice?.bad
+            ? "pointer-events-none sticky bottom-4 z-20 mx-auto w-fit max-w-[90%] rounded-xl bg-bad px-4 py-2.5 font-medium text-white shadow-float"
+            : "sr-only"
+        }
       >
         {notice?.text}
       </p>

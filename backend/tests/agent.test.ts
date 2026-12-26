@@ -5,6 +5,8 @@ import type { ChatMessage } from "../src/agent/agent.types.js";
 const PORT = 4300 + Math.floor(Math.random() * 500);
 process.env.PORT = String(PORT);
 const { createApp } = await import("../src/app.js");
+const { getSuggestions } = await import("../src/agent/agent.service.js");
+const { findUserIdByToken } = await import("../src/auth/auth.service.js");
 const { pool } = await import("../src/db/client.js");
 const base = `http://127.0.0.1:${PORT}/api`;
 
@@ -58,6 +60,18 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Genie", () => {
     const { results } = await chat.say("yes");
     expect(results).toMatchObject([{ status: "PLACED", total: 343 }]);
     expect((await chat.get("/chat/suggestions")).chips[0].label).toContain("Your usual");
+  });
+
+  it("suggests only what this city can cook", async () => {
+    // Bengaluru has no Healthy and no Biryani kitchen, Hyderabad has both.
+    const lunchTime = new Date("2026-01-01T07:30:00Z"); // 13:00 in India
+    const labels = async (city: string) => {
+      const { token } = await startChat({ city });
+      const userId = await findUserIdByToken(token);
+      return (await getSuggestions(userId!, lunchTime)).chips.map(({ label }) => label);
+    };
+    expect(await labels("Bengaluru")).toEqual(["Paneer please", "North Indian lunch", "Dosa for lunch"]);
+    expect(await labels("Hyderabad")).toEqual(expect.arrayContaining(["Healthy lunch", "Biryani time"]));
   });
 
   it("stops a hijacked model from ordering without a yes", async () => {

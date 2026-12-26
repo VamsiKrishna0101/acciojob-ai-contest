@@ -68,6 +68,12 @@ export async function search(userId: string, filters: SearchFilters): Promise<Se
   };
 }
 
+/** The cuisines with at least one open kitchen and one dish that suits the user. */
+export async function getCuisines(userId: string): Promise<string[]> {
+  const { restaurants } = await search(userId, { limit: Infinity });
+  return [...new Set(restaurants.map(({ cuisine }) => cuisine))].sort();
+}
+
 export async function getMenu(userId: string, restaurantId: string): Promise<Menu> {
   const [profile, restaurant, dishes] = await Promise.all([
     getProfile(userId),
@@ -107,7 +113,7 @@ function buildSteps(all: Candidate[], filters: SearchFilters, profile: Profile):
 
   if (filters.cuisine) {
     const words = searchWords(filters.cuisine);
-    add("text", `No restaurant in ${profile.city} serves ${filters.cuisine}.`, ({ restaurant }) =>
+    add("text", `There is no ${filters.cuisine} kitchen in ${profile.city}.`, ({ restaurant }) =>
       matchesAll(words, restaurant.cuisine),
     );
   }

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createGate, isYes } from "../src/agent/agent.gate.js";
 import { replyLanguage } from "../src/agent/agent.language.js";
 import { findAllergens, findMaxTotal } from "../src/agent/agent.limits.js";
-import { buildSuggestions, currentMeal } from "../src/agent/agent.suggestions.js";
+import { buildSuggestions, currentMeal, listIdeas } from "../src/agent/agent.suggestions.js";
 import { getWeather } from "../src/agent/agent.weather.js";
 import type { ChatMessage } from "../src/agent/agent.types.js";
 
@@ -131,14 +131,14 @@ it("knows the meal from Indian time", () => {
 });
 
 it("answers in the language the user writes", () => {
-  expect(replyLanguage(["jain food, gluten free"])).toBe("English");
-  expect(replyLanguage(["make it two"])).toBe("English");
-  expect(replyLanguage(["chicken chow mein for two", "yes"])).toBe("English");
-  expect(replyLanguage(["kuch teekha chahiye 300 ke andar"])).toContain("Hinglish");
-  expect(replyLanguage(["kuch teekha chahiye", "yes"])).toContain("Hinglish");
-  expect(replyLanguage(["kuch teekha chahiye", "actually show me some pizza please"])).toBe("English");
-  expect(replyLanguage(["मुझे कुछ तीखा चाहिए", "ok"])).toContain("Devanagari");
-  expect(replyLanguage(["எனக்கு தோசை வேண்டும்"])).toContain("their last message");
+  expect(replyLanguage(["jain food, gluten free"])).toBe("english");
+  expect(replyLanguage(["make it two"])).toBe("english");
+  expect(replyLanguage(["chicken chow mein for two", "yes"])).toBe("english");
+  expect(replyLanguage(["kuch teekha chahiye 300 ke andar"])).toBe("hinglish");
+  expect(replyLanguage(["kuch teekha chahiye", "yes"])).toBe("hinglish");
+  expect(replyLanguage(["kuch teekha chahiye", "actually show me some pizza please"])).toBe("english");
+  expect(replyLanguage(["मुझे कुछ तीखा चाहिए", "ok"])).toBe("hindi");
+  expect(replyLanguage(["எனக்கு தோசை வேண்டும்"])).toBe("other");
 });
 
 describe("weather suggestions", () => {
@@ -153,7 +153,7 @@ describe("weather suggestions", () => {
     await getWeather("Mumbai");
     expect(fetchWeather).toHaveBeenCalledTimes(1);
 
-    const { chips } = buildSuggestions({ name: null, diet: "veg" }, undefined, "rain");
+    const { chips } = buildSuggestions(null, undefined, listIdeas("veg", "rain"));
     expect(chips[0]!.label).toBe("Rainy day chaat");
   });
 

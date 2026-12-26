@@ -54,7 +54,7 @@ export function Composer({
           rows={1}
           maxLength={1000}
           aria-label="Message Genie"
-          placeholder={voice.listening ? "Listening" : "Kuch teekha, 300 ke andar"}
+          placeholder={voice.listening ? "Listening" : "Kuch teekha dikhao"}
           value={voice.listening ? voice.heard : value}
           readOnly={voice.listening}
           onChange={(event) => onValue(event.target.value)}

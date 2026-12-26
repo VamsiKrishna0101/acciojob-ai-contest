@@ -29,3 +29,6 @@ export function groupBySize<T extends { name: string; price: number; rating: num
   const sorted = [...byName.values()].sort((a, b) => a.price - b.price);
   return [...Map.groupBy(sorted, (dish) => splitSize(dish.name).base)];
 }
+
+/** The usual size goes without saying where there is little room. */
+export const shortName = (name: string) => name.replace(" (Regular)", "");

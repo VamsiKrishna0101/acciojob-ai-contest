@@ -1,5 +1,6 @@
 import type { UIMessage } from "ai";
 import { z } from "zod";
+import type { ReplyLanguage } from "./agent.language.js";
 
 export const chatSchema = z.object({
   conversationId: z.uuid(),
@@ -9,6 +10,8 @@ export type ChatInput = z.output<typeof chatSchema>;
 
 /** Attached to each reply. The evals use it to report cost and latency. */
 export interface ReplyInfo {
+  /** The web app offers its quick answers in the same language. */
+  language?: ReplyLanguage;
   model?: string;
   inputTokens?: number;
   outputTokens?: number;

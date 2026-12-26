@@ -25,7 +25,9 @@ export function ProfileFields({ profile }: { profile?: Profile }) {
                   className="size-4 accent-brand"
                 />
                 <span className="flex-1">{label}</span>
-                <VegMark type={MARKS[value]} />
+                <span aria-hidden>
+                  <VegMark type={MARKS[value]} />
+                </span>
               </label>
             ))}
           </div>

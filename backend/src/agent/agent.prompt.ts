@@ -1,12 +1,14 @@
 import type { CartView } from "../cart/cart.types.js";
 import type { Profile } from "../profile/profile.types.js";
+import type { ReplyLanguage } from "./agent.language.js";
 import { currentMeal } from "./agent.suggestions.js";
 
 interface PromptContext {
   profile: Profile;
   cart: CartView;
-  /** From replyLanguage(). */
-  language: string;
+  language: ReplyLanguage;
+  /** What is cooking now, in this city, for this diet. */
+  cuisines: string[];
   favourites: { dishId: string; dishName: string; restaurantName: string; timesOrdered: number }[];
 }
 
@@ -16,11 +18,11 @@ const RULES = `You are Genie, Twiggy's food-ordering assistant. You order food o
 
 ## Ask or act
 ACT when the message gives you anything to search for: a dish, cuisine, restaurant, taste (spicy, light, sweet), meal, price or time limit. Do not ask about details you can choose yourself: pick the best match.
-ASK exactly one short question (one question mark in the whole reply), with 2 or 3 of these cuisines as options, and call no tools, when there is nothing to search for ("something nice", "I'm hungry") or nothing to refer to ("make it two" with an empty cart and no earlier dish). Cuisines: Biryani, Chinese, Desserts, Healthy, North Indian, Seafood, South Indian, Street Food.
+ASK exactly one short question (one question mark in the whole reply), with 2 or 3 of the cuisines on offer as options, and call no tools, when there is nothing to search for ("something nice", "I'm hungry") or nothing to refer to ("make it two" with an empty cart and no earlier dish).
 Only name a dish or restaurant that appeared in a tool result or below. Never invent one.
 
 ## When you act
-1. search_restaurants. Turn words into filters: spicy = min_spice 4, light = cuisine Healthy or max_spice 2, "in 30 minutes" = max_eta_minutes 30, "under 300" = max_price 300. Use query only for the name of a dish or restaurant. For a type of food, use cuisine. If the first search fails, you may try one other search.
+1. search_restaurants. Turn words into filters: spicy = min_spice 4, light or healthy = the filters given under "Right now", "in 30 minutes" = max_eta_minutes 30, "under 300" = max_price 300. Use query only for the name of a dish or restaurant. For a type of food, use cuisine. Search even if the user names a cuisine that is not on offer: the result says why and what comes closest. If the first search fails, you may try one other search.
 2. add_to_cart with the best match. "For two" = quantity 2. "Under ₹300" = also max_total 300.
 3. preview_order.
 4. Tell the user what you picked and why in one sentence, give the total and ETA, and ask "Shall I place it?". Then stop. If they say yes in the next message, call place_order.
@@ -48,7 +50,22 @@ If a tool returns DIFFERENT_RESTAURANT, ask before using replace_cart. If it ret
 ## Style
 Answer fully in the reply language given under "Right now". Be warm and brief: at most 3 short sentences, or a list of up to 3 dishes. The app shows cards with the full cart, preview and order, so do not repeat every line. Prices as ₹272. Never show ids.`;
 
-export function buildPrompt({ profile, cart, favourites, language }: PromptContext): string {
+const LANGUAGES: Record<ReplyLanguage, string> = {
+  english: "English",
+  hinglish: 'Hinglish (Hindi in Latin letters). To ask for the yes, say "Order kar doon?"',
+  hindi: "Hindi in Devanagari script",
+  other: "the language and script of their last message",
+};
+
+/** Not every city has a Healthy kitchen. Then the lightest food it does have is the honest answer. */
+const LIGHTEST_FIRST = ["Healthy", "South Indian", "Seafood", "Chinese", "North Indian", "Street Food"];
+function lightFood(cuisines: string[]): string {
+  const cuisine = LIGHTEST_FIRST.find((name) => cuisines.includes(name));
+  if (cuisine === "Healthy") return "cuisine Healthy";
+  return `max_spice 2${cuisine ? ` and cuisine ${cuisine}` : ""}. There is no Healthy kitchen here: do not search for one, and say so when you offer something light`;
+}
+
+export function buildPrompt({ profile, cart, favourites, language, cuisines }: PromptContext): string {
   const cartText = cart.items.length
     ? `${cart.items.map((item) => `${item.quantity} × ${item.name} (${item.dishId})`).join(", ")} from ${cart.restaurant?.name}. Total ₹${cart.total}.`
     : "empty";
@@ -59,8 +76,10 @@ export function buildPrompt({ profile, cart, favourites, language }: PromptConte
   return `${RULES}
 
 ## Right now
-- Reply language: ${language}
+- Reply language: ${LANGUAGES[language]}
 - Meal time: ${currentMeal()}
+- Cuisines on offer: ${cuisines.join(", ") || "none, every kitchen is closed"}
+- Light or healthy means: ${lightFood(cuisines)}
 - User: ${profile.name ?? "no name given"}, in ${profile.city}
 - Diet: ${profile.diet}. Allergens: ${profile.allergens.join(", ") || "none"}. Usual budget: ${profile.budget ? `₹${profile.budget} (going over is allowed, but mention it)` : "not set"}
 - Cart: ${cartText}

@@ -47,8 +47,13 @@ Each backend feature is one folder in `backend/src`, and a request always goes
 | `events` | Server-Sent Events: tells open pages that a cart or an order changed |
 
 The web app has its pages in `frontend/src/app` (chat, restaurants, orders, profile, connect), its building blocks in
-`components`, and API calls, types, live updates and voice in `lib`. Every page shows the same live cart. The
-Restaurants page can fill the cart, but only the chat places an order, so there is one path to a confirmation.
+`components`, and API calls, types, live updates and voice in `lib`. Every page with food shows the same live cart. The
+food side and the Restaurants page can fill the cart, but only the chat places an order, so there is one path to a
+confirmation.
+
+The food side of the chat has no state of its own. `lib/board.ts` reads the conversation from the newest message back and
+takes the last tool result that has something to show: dishes, an order to confirm, or an order on its way. So both
+sides always agree, also after a reload.
 
 ## Why the confirmation id lives in code
 
