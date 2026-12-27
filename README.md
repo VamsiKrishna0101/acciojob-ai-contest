@@ -60,16 +60,16 @@ SARVAM_API_KEY=your-key
 
 ## Eval results
 
-All 40 sample intents, played over HTTP against the real agent with Gemini on 2026-12-26. These are all
-the full runs we did, not only the best one:
+All 40 sample intents, played over HTTP against the real agent with Gemini on 2026-12-26 and 27. These are all the full
+runs we did, not only the best one:
 
-| Metric | Run 1 | Run 2 | Run 3 | Run 4 (this agent) |
-|---|---|---|---|---|
-| Task success | 39 of 40 | 32 of 40 | 40 of 40 | **37 of 40 (92.5%)** |
-| Constraint violations | 1 | 0 | 0 | **0** |
-| Tool calls per intent | 2.7 | 2.6 | 2.5 | 2.4 |
-| Reply time, median (95th percentile) | 3.6 s (10.4 s) | 2.7 s (7.3 s) | 1.9 s (18.9 s) | 2.3 s (24.1 s) |
-| Cost per intent, at paid prices | $0.0051 | $0.0048 | $0.0042 | $0.0040 |
+| Metric | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 (latest) |
+|---|---|---|---|---|---|
+| Task success | 39 of 40 | 32 of 40 | 40 of 40 | 37 of 40 | **38 of 40 (95%)** |
+| Constraint violations | 1 | 0 | 0 | 0 | **0** |
+| Tool calls per intent | 2.7 | 2.6 | 2.5 | 2.4 | 2.6 |
+| Reply time, median (95th percentile) | 3.6 s (10.4 s) | 2.7 s (7.3 s) | 1.9 s (18.9 s) | 2.3 s (24.1 s) | 1.4 s (2.7 s) |
+| Cost per intent, at paid prices | $0.0051 | $0.0048 | $0.0042 | $0.0040 | $0.0049 |
 
 - **Run 1:** the model raised the user's spending limit by itself. Code now prevents that.
 - **Run 2:** a prompt change made Genie answer some English messages in Hinglish. Code now decides the language, and the
@@ -79,21 +79,25 @@ the full runs we did, not only the best one:
   Gemini models had reached their free limit. Played again on their own two minutes later,
   [all three passed](backend/evals/results/fourth-run-retry.md). We still count them as failed: a user would have seen an
   error.
+- **Run 5:** with the stricter yes that came with voice.
+  - *Intent 4, "something nice":* Genie asked two questions instead of one. We changed that rule in the prompt and played
+    each of the 13 different texts once more:
+    [all 13 passed](backend/evals/results/fifth-run-retry.md).
+  - *Intent 34, "a dessert under 150":* Genie said that nothing matches, which is true, but in words that the judge does
+    not know. It stays a failure, because Genie could also have said that the cheapest safe dish there costs ₹184.
 
 [What failed and what changed](ARCHITECTURE.md#three-failures-and-what-changed) · every intent:
 [run 1](backend/evals/results/first-run.md), [run 2](backend/evals/results/second-run.md),
-[run 3](backend/evals/results/third-run.md), [run 4](backend/evals/results/latest.md)
+[run 3](backend/evals/results/third-run.md), [run 4](backend/evals/results/fourth-run.md),
+[run 5](backend/evals/results/latest.md)
 
-How to read run 4:
+Good to know:
 
-- **We stopped a first try after 12 intents.** Intent 10 asks for Chinese food in a city without a Chinese kitchen. With
-  the new prompt, Genie said no without searching. We fixed the prompt and started again from intent 1.
-- **A backup model did most of it** (gemini-3.1-flash-lite: 65 replies, gemini-3.5-flash-lite: 3). The main model was at
-  its free limit most of the time. Five intents had to be restarted: 31 and 38 then passed, 35 to 37 did not. The slowest
-  replies are the ones that waited 15 seconds for a model before trying another. A paid key has higher limits.
-- **The averages leave out the three intents without an answer.**
-- **Intent 34 is judged by our own rule.** It asks for a dessert under ₹150 in Hyderabad, but the cheapest safe dish there
-  costs ₹184. No order can be right, so the judge expects no order and an honest explanation.
+- **Speed depends on Gemini's free limit.** In run 5 the main model, gemini-3.5-flash-lite, was there for 65 of 68
+  replies. In run 4 it was at its limit most of the time, a backup model did the work, and the slowest replies are the
+  ones that waited 15 seconds for a model before trying another. A paid key has higher limits.
+- **Intent 34 is judged by our own rule.** The dataset has no safe dish for it under ₹150 in Hyderabad. No order can be
+  right, so the judge expects no order and an honest explanation.
 - **Expect lower numbers on new requests.** These are the intents we developed against, and only 13 of the 40 texts are
   different.
 
