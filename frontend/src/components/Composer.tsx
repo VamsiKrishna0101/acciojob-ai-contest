@@ -86,7 +86,7 @@ export function Composer({
           </button>
         )}
       </div>
-      <div className="mt-2 flex min-h-8 items-center justify-between gap-3 px-2 text-sm text-muted">
+      <div className="mt-2 flex min-h-8 items-center justify-between gap-3 px-2 text-sm text-muted max-lg:hidden">
         <span>Genie orders only after your yes.</span>
         {voice.canTalk && (
           <span className="flex shrink-0 items-center gap-1">
@@ -101,19 +101,34 @@ export function Composer({
                 <option value="hi-IN">हिन्दी</option>
               </select>
             )}
-            <button
-              type="button"
-              aria-pressed={readsAloud}
-              aria-label="Read replies aloud"
-              title="Read replies aloud"
-              onClick={() => onReadsAloud(!readsAloud)}
-              className="rounded-md p-1.5 hover:bg-page aria-pressed:bg-haldi aria-pressed:text-ink"
-            >
-              {readsAloud ? <Volume2 size={18} aria-hidden /> : <VolumeX size={18} aria-hidden />}
-            </button>
+            <ReadAloud on={readsAloud} onChange={onReadsAloud} className="p-1.5" />
           </span>
         )}
       </div>
     </form>
+  );
+}
+
+export function ReadAloud({
+  on,
+  onChange,
+  className,
+}: {
+  on: boolean;
+  onChange: (on: boolean) => void;
+  className: string;
+}) {
+  const Icon = on ? Volume2 : VolumeX;
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label="Read replies aloud"
+      title="Read replies aloud"
+      onClick={() => onChange(!on)}
+      className={`flex items-center justify-center rounded-md hover:bg-page aria-pressed:bg-haldi aria-pressed:text-ink ${className}`}
+    >
+      <Icon size={18} aria-hidden />
+    </button>
   );
 }

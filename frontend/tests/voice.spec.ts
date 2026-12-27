@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { followSpeech } from "../src/lib/voice/speech";
 
 // The browser gets a recording as its microphone: a second of silence, a tone, and a pause, again and
-// again. The stand-in for Sarvam hears "Kuch spicy chahiye." first and then "Haan, kar do."
+// again. For the whole order, the stand-in for Sarvam hears "Kuch spicy chahiye." first and then "Haan, kar do."
 const RATE = 48_000;
 const folder = join(import.meta.dirname, "../test-results");
 const microphone = join(folder, "microphone.wav");
@@ -52,12 +52,21 @@ test("orders by voice, with a spoken yes", async ({ page }) => {
 });
 
 test("the voice screen closes with the cross, and sends nothing", async ({ page }) => {
+  const sent: string[] = [];
+  page.on("request", (request) => request.method() === "POST" && sent.push(new URL(request.url()).pathname));
   const screen = await openScreen(page);
-  await expect(screen.getByText("“")).toBeVisible();
-  await screen.getByRole("button", { name: "Close" }).click();
+  await page.route("**/api/voice/preview", (route) => route.fulfill({ json: { text: "Kuch spicy" } }));
+  // The last moment: the sentence is complete, and the answer of Sarvam is on its way.
+  await page.route("**/api/voice/listen", async (route) => {
+    await expect(screen.getByRole("status")).toHaveText("Got it");
+    await route.fulfill({ json: { text: "Kuch spicy chahiye." } });
+    await screen.getByRole("button", { name: "Close" }).click();
+  });
   await expect(screen).toBeHidden();
   await expect(page.getByRole("button", { name: "Talk to Genie" })).toBeFocused();
-  await expect(page.getByRole("log", { name: "Conversation" })).not.toContainText("Kuch spicy chahiye.");
+  await page.waitForTimeout(1000);
+  expect(sent).toContain("/api/voice/listen");
+  expect(sent).not.toContain("/api/chat");
 });
 
 test("a microphone that doesn't work says why, and can be tried again", async ({ page }) => {
@@ -67,6 +76,7 @@ test("a microphone that doesn't work says why, and can be tried again", async ({
     navigator.mediaDevices.getUserMedia = (wanted) =>
       tries++ === 0 ? Promise.reject(new DOMException("Permission denied", "NotAllowedError")) : open(wanted);
   });
+  await page.route("**/api/voice/{preview,listen}", (route) => route.fulfill({ json: { text: "" } }));
   const screen = await openScreen(page);
   await expect(screen.getByRole("status")).toHaveText("Mic is blocked");
   await expect(screen.getByRole("alert")).toContainText("allow the microphone");

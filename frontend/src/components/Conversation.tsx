@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { quickAnswers } from "@/lib/quickAnswers";
 import {
   allergenWords,
@@ -25,6 +26,7 @@ export function Conversation({
   busy,
   profile,
   suggestions,
+  food,
   onSay,
 }: {
   messages: ChatMessage[];
@@ -32,12 +34,17 @@ export function Conversation({
   busy: boolean;
   profile: Profile;
   suggestions: Suggestions;
+  /** On phones: the dishes or the order, and the message they belong to. */
+  food?: { after?: string; view: ReactNode };
   onSay: (text: string) => void;
 }) {
   const last = messages.at(-1);
   const isWaiting = busy && !(last?.role === "assistant" && (textOf(last) || toolCallsOf(last).length > 0));
   return (
     <div role="log" aria-label="Conversation" aria-busy={busy} className="space-y-5">
+      {food && !food.after && (
+        <div className="-mx-4 -mt-4 overflow-hidden sm:mx-0 sm:mt-0 sm:rounded-[1.75rem]">{food.view}</div>
+      )}
       {messages.length === 0 && (
         <>
           <Opening profile={profile} />
@@ -52,7 +59,7 @@ export function Conversation({
               {textOf(message)}
             </p>
           ) : (
-            <Reply message={message} />
+            <Reply message={message} food={food?.after === message.id && food.view} />
           )}
           <News items={news.filter((item) => item.after === message.id)} />
         </div>
@@ -80,13 +87,15 @@ function Opening({ profile }: { profile: Profile }) {
   );
 }
 
-function Reply({ message }: { message: ChatMessage }) {
+/** What Genie did, what came out of it, and what Genie says about it: the question is next to the answers. */
+function Reply({ message, food }: { message: ChatMessage; food: ReactNode }) {
   const text = textOf(message).replaceAll("**", "");
   const calls = toolCallsOf(message);
   if (!text && calls.length === 0) return null;
   return (
     <div>
       <ToolTrace calls={calls} />
+      {food && <div className="-mx-2 mb-4 overflow-hidden rounded-[1.75rem] sm:mx-0">{food}</div>}
       <div className="text-[1.0625rem] leading-normal whitespace-pre-wrap">{text}</div>
     </div>
   );
@@ -109,10 +118,13 @@ function News({ items }: { items: NewsItem[] }) {
 function Answers({ options, onPick }: { options: [label: string, text: string][]; onPick: (text: string) => void }) {
   if (options.length === 0) return null;
   return (
-    <ul aria-label="Quick answers" className="flex flex-wrap gap-2">
+    <ul
+      aria-label="Quick answers"
+      className="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0"
+    >
       {options.map(([label, text]) => (
         <li key={label}>
-          <button onClick={() => onPick(text)} className="btn btn-plain min-h-10 px-4 font-semibold">
+          <button onClick={() => onPick(text)} className="btn btn-plain min-h-10 px-4 font-semibold whitespace-nowrap">
             {label}
           </button>
         </li>

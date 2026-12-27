@@ -3,8 +3,12 @@ import { distinctDishes } from "./dishes";
 import { pendingPreview, toolCallsOf, type ChatMessage, type Preview, type ToolCall, type VegType } from "./types";
 
 /** What the food side of the chat shows. It follows from the conversation, so a reload shows the same. */
-export type Board =
-  { kind: "start" } | DishBoard | { kind: "check"; preview: Preview } | { kind: "order"; orderId: string };
+export type Board = (
+  { kind: "start" } | DishBoard | { kind: "check"; preview: Preview } | { kind: "order"; orderId: string }
+) & {
+  /** The message it belongs to. On phones it is shown right below that one. */
+  after?: string;
+};
 
 export interface DishBoard {
   kind: "dishes";
@@ -35,11 +39,11 @@ export function boardOf(messages: ChatMessage[], busy: boolean): Board {
   const before = busy ? messages.findLast((message) => message.role === "assistant" && message !== last) : undefined;
   for (const message of messages.toReversed()) {
     const preview = message === last || message === before ? pendingPreview(message) : null;
-    if (preview) return { kind: "check", preview };
+    if (preview) return { kind: "check", preview, after: message.id };
     const live = busy && message === last;
     for (const call of toolCallsOf(message).toReversed()) {
       const board = boardOfCall(call, live);
-      if (board) return board;
+      if (board) return { ...board, after: message.id };
     }
   }
   return { kind: "start" };

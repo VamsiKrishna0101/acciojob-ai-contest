@@ -20,12 +20,15 @@ export function CartBar({
   state: { cart, setCart, orders, ready },
   busy = false,
   inView,
+  className = "",
   onSay,
 }: {
   state: CartState;
   busy?: boolean;
   /** What the page above already shows in full, so this does not repeat it. */
   inView?: Board["kind"];
+  /** For the button on phones. */
+  className?: string;
   /** Ordering always goes through the chat, with a preview and a yes. */
   onSay: (text: string) => void;
 }) {
@@ -56,10 +59,10 @@ export function CartBar({
       </aside>
 
       {hasButton && (
-        <div className="flex shrink-0 bg-black lg:hidden">
+        <div className={`flex shrink-0 bg-black lg:hidden ${className}`}>
           <button
             onClick={() => sheet.current?.showModal()}
-            className="btn min-h-12 min-w-0 flex-1 justify-start rounded-none px-4 text-white focus-visible:-outline-offset-4 focus-visible:outline-haldi"
+            className="btn min-h-12 min-w-0 flex-1 justify-start rounded-[inherit] px-4 text-white focus-visible:-outline-offset-4 focus-visible:outline-haldi"
           >
             <ShoppingBag size={18} aria-hidden />
             <span className="flex-1 truncate text-left">

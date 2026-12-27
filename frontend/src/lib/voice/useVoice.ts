@@ -13,8 +13,8 @@ export type Phase = "off" | "opening" | "listening" | "thinking" | "talking";
 export type Voice = ReturnType<typeof useVoice>;
 
 const MICROPHONE = "twiggy-microphone";
-/** The whole sentence stays on the screen this long, so the user can read what Genie heard. */
-const READ_MS = 700;
+/** The whole sentence stays on the screen this long. The user can read what Genie heard, and still close it. */
+const READ_MS = 600;
 
 /**
  * A conversation by voice. A tap on Talk opens a screen that listens. Genie then answers in the
@@ -136,11 +136,12 @@ export function useVoice({ hasSarvam, ask }: { hasSarvam: boolean; ask: (text: s
           }
           if (!text) return setProblem(SILENCE);
           setPhase("thinking");
-          const [reply] = await Promise.all([
-            latest.current.ask(text),
-            onScreen &&
-              new Promise((done) => setTimeout(done, READ_MS)).then(() => !signal.aborted && setIsOpen(false)),
-          ]);
+          if (onScreen) {
+            await new Promise((done) => setTimeout(done, READ_MS));
+            if (signal.aborted) return;
+            setIsOpen(false);
+          }
+          const reply = await latest.current.ask(text);
           if (!reply || signal.aborted) return; // The chat says what went wrong.
           setPhase("talking");
           setWords("");

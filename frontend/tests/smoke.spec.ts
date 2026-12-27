@@ -28,6 +28,9 @@ test("order from the first message to the door @phone", async ({ page, isMobile 
 
   await ask(page, "make it two");
   await expect(preview(page)).toContainText("2 ×");
+  // On a small screen too, the question and the button are both in view.
+  await expect(page.getByText("Done. Shall I place it?").last()).toBeInViewport({ ratio: 1 });
+  await expect(preview(page).getByRole("button", { name: /Place order/ })).toBeInViewport({ ratio: 1 });
   await preview(page)
     .getByRole("button", { name: /Place order/ })
     .click();

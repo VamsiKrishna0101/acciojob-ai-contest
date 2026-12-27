@@ -27,7 +27,7 @@ export function OrderLive({ order, disabled, onCancel }: { order: Order; disable
       <div className="mt-3 flex items-end justify-between gap-4 lg:mt-5">
         <div className="min-w-0">
           <h1 className="display text-[1.75rem] lg:text-[clamp(2.25rem,4.2vw,4rem)]">{title}</h1>
-          <p className="mt-1 line-clamp-2 leading-snug font-medium lg:mt-2 lg:text-lg">
+          <p className="mt-1 line-clamp-4 leading-snug lg:line-clamp-2 font-medium lg:mt-2 lg:text-lg">
             {dishes} from {order.restaurant.name}
             {!isOver && `, about ${order.etaMinutes} min`}
           </p>

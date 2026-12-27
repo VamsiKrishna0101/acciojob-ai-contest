@@ -47,7 +47,7 @@ export function OrderTracker({ order }: { order: Order }) {
               />
             </span>
             <span
-              className={`mt-1.5 block text-sm leading-tight lg:mt-2 lg:text-base ${index <= current ? "font-bold" : "font-medium"}`}
+              className={`mt-1.5 block text-[0.8125rem] leading-tight lg:mt-2 lg:text-base ${index <= current ? "font-bold" : "font-medium"}`}
             >
               {label}
             </span>

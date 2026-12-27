@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Logo } from "./Logo";
 import { PageLinks } from "./Navigation";
 
-/** Chat on the left and food on the right. On phones the food is above the chat, and makes room for the keyboard. */
+/** Chat on the left and food on the right. On phones there is only the chat, and the food is a part of it. */
 export function ChatLayout({ topBar, chat, food }: { topBar?: ReactNode; chat: ReactNode; food: ReactNode }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[24rem_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] min-[90rem]:grid-cols-[26rem_minmax(0,1fr)]">
@@ -19,7 +19,7 @@ export function ChatLayout({ topBar, chat, food }: { topBar?: ReactNode; chat: R
         </section>
         <section
           aria-label="Food"
-          className="relative order-first flex max-h-[60%] min-w-0 shrink-0 flex-col overflow-hidden lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-h-none [@media(max-height:480px)_and_(max-width:1023px)]:hidden"
+          className="relative col-start-2 row-span-2 row-start-1 flex min-w-0 flex-col overflow-hidden max-lg:hidden"
         >
           {food}
         </section>

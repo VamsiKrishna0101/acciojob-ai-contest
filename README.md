@@ -14,6 +14,7 @@ The project has three parts: a food ordering **backend**, an **MCP server** that
 
 - **Chat on the left, food on the right.** The right side always shows what the chat is about. First the dishes: one
   large on its own colour, the others one tap away. Then the bill to confirm, then the order on its way.
+  On a phone it is one conversation: the dishes, the bill and the order are inside the chat, where Genie talks about them.
 - **Visible steps.** Replies stream in, and every tool call is a readable line you can open.
 - **Browse too.** Every open restaurant and menu that fits you, with search and filters. A dish that is left out says
   why. The cart stays at the bottom of every page, and Genie takes over whenever you want.
@@ -28,7 +29,7 @@ The project has three parts: a food ordering **backend**, an **MCP server** that
 
 | Check the bill, then say yes | Live tracking | On a phone |
 |---|---|---|
-| ![Ready to order? The bill with a button to place the order](docs/order.jpg) | ![An order that is being cooked, step by step](docs/tracking.jpg) | <img src="docs/phone.jpg" alt="Dishes above the chat on a phone" width="200"> |
+| ![Ready to order? The bill with a button to place the order](docs/order.jpg) | ![An order that is being cooked, step by step](docs/tracking.jpg) | <img src="docs/phone.jpg" alt="Dishes inside the chat on a phone" width="200"> |
 
 The dataset has no pictures, so each of its 46 dishes got a real photo with a free licence (CC BY 2.0), cut out of its
 background. The makers are credited in the app under *Photo credits*. A few show a close relative of the dish. A

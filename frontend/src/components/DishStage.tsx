@@ -37,7 +37,7 @@ export function DishStage({
       <header className="xl:max-w-[calc(100%-31rem)]">
         <h1 className="text-xl leading-tight lg:text-[1.625rem]">{title}</h1>
         {note && <p className="mt-0.5 leading-snug lg:text-lg">{note}</p>}
-        <ul aria-label="Checked for you" className="mt-1 flex flex-wrap gap-x-4 font-medium max-lg:text-sm">
+        <ul aria-label="Checked for you" className="mt-1 flex flex-wrap gap-x-3.5 font-medium max-lg:text-sm">
           {rules.map((rule) => (
             <li key={rule} className="flex items-center gap-1">
               <Check size={16} strokeWidth={3} aria-hidden /> {rule}
@@ -46,7 +46,10 @@ export function DishStage({
         </ul>
       </header>
 
-      <Showpiece dish={dish.name} className="mt-2 h-36 lg:h-auto lg:min-h-48 lg:flex-1" />
+      <Showpiece
+        dish={dish.name}
+        className="mt-2 h-34 max-lg:[@media(max-height:640px)]:h-24 lg:h-auto lg:min-h-48 lg:flex-1"
+      />
 
       <div className="mt-2 flex items-end justify-between gap-4 lg:mt-3 lg:gap-8">
         <div className="min-w-0">

@@ -18,10 +18,11 @@ import {
 } from "@/lib/types";
 import { useCart } from "@/lib/useCart";
 import { openAudio } from "@/lib/voice/engine";
+import { useIsPhone } from "@/lib/useIsPhone";
 import { useVoice } from "@/lib/voice/useVoice";
 import { CartBar } from "./CartBar";
 import { ChatLayout } from "./ChatLayout";
-import { Composer } from "./Composer";
+import { Composer, ReadAloud } from "./Composer";
 import { Conversation, type NewsItem } from "./Conversation";
 import { DishStageLoading } from "./DishStage";
 import { FoodBoard } from "./FoodBoard";
@@ -82,7 +83,12 @@ export function Chat() {
   return (
     <ChatLayout
       chat={
-        <div className="flex-1 space-y-3 p-4 lg:p-7">
+        <div className="flex-1 space-y-3 overflow-hidden p-4 lg:p-7">
+          {!error && (
+            <div className="-mx-4 -mt-4 mb-4 lg:hidden">
+              <DishStageLoading />
+            </div>
+          )}
           {error ? (
             <>
               <p role="alert">{error}</p>
@@ -111,6 +117,7 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
   const [news, setNews] = useState<NewsItem[]>([]);
   const [draft, setDraft] = useState("");
   const [readsAloud, setReadsAloud] = useState(false);
+  const [atBottom, setAtBottom] = useState(true);
   const lastMessageId = useRef<string | undefined>(undefined);
   const cartState = useCart(start, (event) => {
     const text = event.type === "order" && STATUS_NEWS[event.status as Order["status"]];
@@ -148,6 +155,7 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
     reply.current = "";
     clearError();
     setDraft("");
+    setAtBottom(true);
     await sendMessage({ text }, { body: options });
     return reply.current;
   }
@@ -197,7 +205,6 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
 
   // Follow the conversation, unless the user scrolled up to read.
   const scroller = useRef<HTMLDivElement>(null);
-  const [atBottom, setAtBottom] = useState(true);
   const toBottom = useCallback(() => {
     const element = scroller.current;
     if (element) element.scrollTop = element.scrollHeight;
@@ -205,9 +212,10 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
   const content = useRef<HTMLDivElement>(null);
   const hasMessages = messages.length > 0;
   useEffect(() => {
-    if (!hasMessages || !atBottom || !content.current) return;
+    if (!hasMessages || !atBottom || !content.current || !scroller.current) return;
     const observer = new ResizeObserver(toBottom);
     observer.observe(content.current);
+    observer.observe(scroller.current); // It gets smaller when a phone opens the keyboard.
     return () => observer.disconnect();
   }, [hasMessages, atBottom, toBottom]);
 
@@ -236,6 +244,39 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
         ? "Hindi, English or both."
         : "Say “kuch teekha chahiye”.";
 
+  function onReadsAloud(on: boolean) {
+    setReadsAloud(on);
+    if (!on) voice.stop();
+  }
+
+  const isPhone = useIsPhone();
+  const foodBoard = (
+    <FoodBoard
+      board={board}
+      isStale={isStale}
+      greeting={start.suggestions.greeting}
+      popular={start.popular}
+      profile={start.profile}
+      cart={cart}
+      onCart={setCart}
+      orders={orders}
+      busy={busy}
+      onSay={send}
+      onType={type}
+    />
+  );
+  // On a phone the food scrolls away with the message it belongs to.
+  const isInView = !isStale && (!isPhone || busy || board.after === lastMessage?.id);
+  const cartBar = (
+    <CartBar
+      state={cartState}
+      busy={busy}
+      inView={isInView ? board.kind : undefined}
+      className="mb-2 rounded-2xl"
+      onSay={send}
+    />
+  );
+
   const chat = (
     <>
       {voice.isOpen && <VoiceScreen voice={voice} hint={voiceHint} onType={type} />}
@@ -251,6 +292,7 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
             busy={busy}
             profile={start.profile}
             suggestions={start.suggestions}
+            food={isPhone ? { after: board.after, view: foodBoard } : undefined}
             onSay={send}
           />
           {error && (
@@ -263,16 +305,18 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
           )}
         </div>
       </div>
-      {hasMessages && !atBottom && (
-        <button
-          aria-label="Go to the latest message"
-          onClick={toBottom}
-          className="absolute bottom-32 left-1/2 flex size-11 -translate-x-1/2 items-center justify-center rounded-full bg-black text-white"
-        >
-          <ArrowDown size={20} aria-hidden />
-        </button>
-      )}
-      <div className="px-4 pb-1.5 lg:px-7 lg:pb-3">
+      {/* On phones the messages fade out behind it. */}
+      <div className="relative bg-white px-4 pb-2 before:pointer-events-none before:absolute before:inset-x-0 before:-top-5 before:h-5 before:bg-linear-to-t before:from-white lg:px-7 lg:pb-3 lg:before:hidden">
+        {hasMessages && !atBottom && (
+          <button
+            aria-label="Go to the latest message"
+            onClick={toBottom}
+            className="absolute -top-14 left-1/2 flex size-11 -translate-x-1/2 items-center justify-center rounded-full bg-black text-white"
+          >
+            <ArrowDown size={20} aria-hidden />
+          </button>
+        )}
+        {isPhone && cartBar}
         {isTalking && !voice.isOpen ? (
           <VoiceBar voice={voice} hint={voiceHint} />
         ) : (
@@ -285,10 +329,7 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
             busy={busy}
             voice={voice}
             readsAloud={readsAloud}
-            onReadsAloud={(on) => {
-              setReadsAloud(on);
-              if (!on) voice.stop();
-            }}
+            onReadsAloud={onReadsAloud}
           />
         )}
       </div>
@@ -298,30 +339,23 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
   return (
     <ChatLayout
       topBar={
-        hasMessages && (
-          <button onClick={onNewChat} disabled={busy} className="btn btn-plain min-h-10 px-4">
-            <SquarePen size={16} aria-hidden /> New chat
-          </button>
-        )
+        <div className="flex items-center gap-1.5">
+          {voice.canTalk && <ReadAloud on={readsAloud} onChange={onReadsAloud} className="size-10 lg:hidden" />}
+          {hasMessages && (
+            <button onClick={onNewChat} disabled={busy} className="btn btn-plain min-h-10 px-4">
+              <SquarePen size={16} aria-hidden /> New chat
+            </button>
+          )}
+        </div>
       }
       chat={chat}
       food={
-        <>
-          <FoodBoard
-            board={board}
-            isStale={isStale}
-            greeting={start.suggestions.greeting}
-            popular={start.popular}
-            profile={start.profile}
-            cart={cart}
-            onCart={setCart}
-            orders={orders}
-            busy={busy}
-            onSay={send}
-            onType={type}
-          />
-          <CartBar state={cartState} busy={busy} inView={isStale ? undefined : board.kind} onSay={send} />
-        </>
+        !isPhone && (
+          <>
+            {foodBoard}
+            {cartBar}
+          </>
+        )
       }
     />
   );

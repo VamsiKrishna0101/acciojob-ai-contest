@@ -7,7 +7,7 @@ import { OrderCheck } from "./OrderCheck";
 import { OrderLive } from "./OrderLive";
 import { Stage } from "./Stage";
 
-/** The food side of the chat: dishes, then the order to check, then the order on its way. */
+/** The food of the chat: dishes, then the order to check, then the order on its way. */
 export function FoodBoard({
   board,
   isStale,
@@ -100,7 +100,7 @@ export function FoodBoard({
   }
 
   return (
-    <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto">
+    <div ref={scroller} className="relative lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
       {view()}
       {messages}
     </div>
@@ -113,6 +113,6 @@ function rulesOf(profile: Profile): string[] {
   return [
     profile.diet !== "nonveg" && DIETS.find(({ value }) => value === profile.diet)!.label,
     avoided && `No ${avoided}`,
-    `Open now in ${profile.city}`,
+    "Open now",
   ].filter((rule) => typeof rule === "string" && rule !== "") as string[];
 }
