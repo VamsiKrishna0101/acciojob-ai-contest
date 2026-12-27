@@ -57,6 +57,36 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("API", () => {
       expect((await mcp("get", "/profile")).status).toBe(200);
     });
 
+    it("lists connected apps, shows when they are used, and disconnects them", async () => {
+      const [user, other] = [await client(), await client()];
+      const apps = async () => (await user("get", "/auth/apps")).body.apps;
+      const connect = async (body?: object) => (await user("post", "/auth/mcp-token", body)).body.token;
+      const useMcp = (token: string) =>
+        request(app)
+          .post("/mcp")
+          .set({ Authorization: `Bearer ${token}`, Accept: "application/json, text/event-stream" })
+          .send({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} });
+      expect(await apps()).toEqual([]); // The login itself is not an app.
+
+      const unused = await connect({ app: "cursor" });
+      const token = await connect({ app: "cursor" }); // Takes the place of the one that was never used.
+      expect((await useMcp(unused)).status).toBe(401);
+      expect(await apps()).toMatchObject([{ app: "cursor", lastUsedAt: null }]);
+
+      expect((await useMcp(token)).status).toBe(200);
+      await connect();
+      const [unknown, cursor] = await apps();
+      expect(unknown).toMatchObject({ app: "other", lastUsedAt: null });
+      expect(cursor).toMatchObject({ app: "cursor", lastUsedAt: expect.any(String) });
+      expect(JSON.stringify([unknown, cursor])).not.toContain("twg_");
+
+      expect((await other("delete", `/auth/apps/${cursor.id}`)).status).toBe(404);
+      expect((await useMcp(token)).status).toBe(200);
+      expect((await user("delete", `/auth/apps/${cursor.id}`)).status).toBe(204);
+      expect((await useMcp(token)).status).toBe(401);
+      expect((await user("post", "/auth/mcp-token", { app: "fax" })).status).toBe(400);
+    });
+
     it("rejects missing and made-up tokens", async () => {
       await request(app).get("/api/cart").expect(401);
       expect((await withToken("twg_fake")("get", "/cart")).status).toBe(401);

@@ -14,11 +14,14 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
+import { APPS } from "../auth/auth.types.js";
 import { ALLERGENS, DIETS, VEG_TYPES } from "../policy/policy.types.js";
 
 export const dietEnum = pgEnum("diet", DIETS);
 export const vegTypeEnum = pgEnum("veg_type", VEG_TYPES);
 export const allergenEnum = pgEnum("allergen", ALLERGENS);
+/** The apps that can be connected over MCP. */
+export const appEnum = pgEnum("app", APPS);
 export const orderStatusEnum = pgEnum("order_status", [
   "PLACED",
   "ACCEPTED",
@@ -72,6 +75,9 @@ export const apiTokens = pgTable(
     userId: userId(),
     /** Only the hash is stored, so a database leak does not leak tokens. */
     tokenHash: text().notNull().unique(),
+    /** Which connected app this token was made for. Empty for logins and /api/eval/token. */
+    app: appEnum(),
+    lastUsedAt: time(),
     expiresAt: time().notNull(),
     revokedAt: time(),
     createdAt: createdAt(),

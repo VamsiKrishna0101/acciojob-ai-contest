@@ -9,4 +9,6 @@ authRoutes.post("/auth/signup", credentialsLimit, controller.signup);
 authRoutes.post("/auth/login", credentialsLimit, controller.login);
 authRoutes.post("/auth/logout", requireUser, controller.logout);
 authRoutes.post("/auth/mcp-token", requireUser, controller.createMcpToken);
+authRoutes.get("/auth/apps", requireUser, controller.listApps);
+authRoutes.delete("/auth/apps/:id", requireUser, controller.disconnectApp);
 authRoutes.post("/eval/token", evalTokenLimit, controller.createEvalToken);

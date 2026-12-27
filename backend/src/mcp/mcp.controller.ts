@@ -1,6 +1,7 @@
 import { toNodeHandler } from "@modelcontextprotocol/node";
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import type { Request, Response } from "express";
+import * as authService from "../auth/auth.service.js";
 import { bearerToken, currentUserId } from "../middleware/auth.js";
 import { createMcpServer } from "./mcp.tools.js";
 
@@ -15,8 +16,10 @@ const handler = toNodeHandler(
 );
 
 export async function handle(req: Request, res: Response) {
+  const token = bearerToken(req)!;
+  await authService.noteAppUse(token);
   const auth = {
-    token: bearerToken(req)!,
+    token,
     clientId: "twiggy-user",
     scopes: [],
     extra: { userId: currentUserId(req) },

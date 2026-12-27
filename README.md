@@ -145,13 +145,17 @@ This creates a new user with that profile. Send the token as `Authorization: Bea
 It is at `/mcp` (Streamable HTTP). The tools are `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`,
 `preview_order`, `place_order`, `track_order` and `cancel_order`, all with typed inputs and outputs.
 
+The easy way is the **Connect apps** page: choose Claude Code, Cursor or VS Code and copy one text that already has your
+token in it. The page turns green as soon as the app calls. There you also see when each app was last used, and can
+disconnect it. By hand:
+
 **Claude Code**
 
 ```bash
-claude mcp add --transport http twiggy http://localhost:4000/mcp --header "Authorization: Bearer <token>"
+claude mcp add --scope user --transport http twiggy http://localhost:4000/mcp --header "Authorization: Bearer <token>"
 ```
 
-**Cursor** (`.cursor/mcp.json`)
+**Cursor** (`.cursor/mcp.json` in your home folder, so the token never ends up in a project)
 
 ```json
 {
@@ -178,7 +182,7 @@ working after 10 minutes or when anything in the order changes.
 
 | Command | What it checks |
 |---|---|
-| `npm test` in `backend` | 105 tests: guardrails, API, MCP with two client versions, and the agent with a scripted LLM that obeys attackers. Set `TEST_DATABASE_URL` to a separate, throwaway Postgres, or the integration tests are skipped |
+| `npm test` in `backend` | 106 tests: guardrails, API, MCP with two client versions, and the agent with a scripted LLM that obeys attackers. Set `TEST_DATABASE_URL` to a separate, throwaway Postgres, or the integration tests are skipped |
 | `npm test` in `frontend` | 17 browser test runs, 14 on a laptop and 3 on a phone: a full order, two confirmations, spending limit, group order, browsing, cancelling, login. Needs `npm run build` and a migrated, seeded `TEST_DATABASE_URL` |
 | `npm run evals` in `backend` | The 40 sample intents with the real LLM. Needs the backend running. Takes about 30 minutes, to stay within Gemini's free 15 requests a minute; with a paid key, set `EVAL_REQUESTS_PER_MINUTE=300`. Add `-- --only 1,5` for a few |
 
@@ -205,7 +209,8 @@ key with billing turned on. A request costs about half a cent.
 |---|---|
 | `POST /api/eval/token` | A new test user and its token |
 | `POST /api/auth/signup`, `/login`, `/logout` | Accounts. Sign up and log in return a token |
-| `POST /api/auth/mcp-token` | A separate token for an MCP client |
+| `POST /api/auth/mcp-token` | A separate token for one app: `{"app": "claude-code"}`, or `cursor`, `vscode`, `other` |
+| `GET /api/auth/apps`, `DELETE /api/auth/apps/:id` | The connected apps with their last use, and disconnect one |
 | `GET`, `PUT /api/profile` | Name, diet, allergens, budget, city, address |
 | `GET /api/restaurants` | Search. Filters: `query`, `cuisine`, `vegOnly`, `maxPrice`, `minRating`, `maxEtaMinutes`, `minSpice`, `maxSpice`, `excludeAllergens`, `sortBy`, `limit` |
 | `GET /api/restaurants/:id/menu` | Full menu, each dish marked suitable or not |

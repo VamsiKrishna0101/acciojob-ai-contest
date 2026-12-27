@@ -7,6 +7,7 @@ import type { OrderStatus } from "../orders/orders.types.js";
 
 export type AppEvent =
   | { type: "cart" }
+  | { type: "app" }
   | { type: "order"; orderId: string; status: OrderStatus };
 
 const emitter = new EventEmitter();

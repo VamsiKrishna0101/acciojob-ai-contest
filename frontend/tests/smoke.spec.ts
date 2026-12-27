@@ -206,17 +206,29 @@ test("sign up, change the profile, log out and log in again", async ({ page }) =
   await expect(page.getByText("without peanuts and soy")).toBeVisible();
 });
 
-test("the token page gives a working MCP token", async ({ page, request }) => {
+test("an app connects with its token, the page shows it live, and it can be disconnected", async ({
+  page,
+  request,
+}) => {
   await enterAsTestUser(page);
   await page.getByRole("link", { name: "Connect apps" }).click();
-  await page.getByRole("button", { name: "Create access token" }).click();
+  await page.getByRole("button", { name: "Other app" }).click();
+  await page.getByRole("button", { name: "Connect another app" }).click();
   const token = await page.getByLabel("Access token").innerText();
-  const response = await request.post("http://127.0.0.1:4100/mcp", {
-    headers: { Authorization: `Bearer ${token.trim()}`, Accept: "application/json, text/event-stream" },
-    data: { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} },
-  });
+  await expect(page.getByText("Waiting for Other app")).toBeVisible();
+  const listTools = () =>
+    request.post("http://127.0.0.1:4100/mcp", {
+      headers: { Authorization: `Bearer ${token.trim()}`, Accept: "application/json, text/event-stream" },
+      data: { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} },
+    });
+  const response = await listTools();
   expect(response.status()).toBe(200);
   expect(await response.text()).toContain("place_order");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Other app is connected");
+  await page.getByRole("button", { name: "Disconnect Other app" }).click();
+  await page.getByRole("button", { name: "Yes, disconnect" }).click();
+  await expect(page.getByRole("list", { name: "Your apps" })).toHaveCount(0);
+  expect((await listTools()).status()).toBe(401);
   // The login token itself is never readable by scripts in the page.
   expect(await page.evaluate(() => document.cookie)).toBe("");
 });

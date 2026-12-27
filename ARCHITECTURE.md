@@ -132,7 +132,8 @@ there. That is why Genie can say *why* there is no match.
 
 The simulator stores in the database when each order should move on. After a restart or a sleep, orders catch up with
 the right times. Every change is published to the user's open pages, which then reload the cart and orders. So a dish
-added by a friend or from Cursor also appears in the cart.
+added by a friend or from Cursor also appears in the cart. The first call of a newly connected app is such an event too:
+that is how the Connect apps page knows that it worked.
 
 ## Evals
 

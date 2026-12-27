@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-export type LiveEvent = { type: "cart" } | { type: "order"; orderId: string; status: string };
+export type LiveEvent = { type: "cart" } | { type: "app" } | { type: "order"; orderId: string; status: string };
 
 /**
  * Listens for changes made anywhere: in this chat, by a friend with the group link,

@@ -1,10 +1,11 @@
 import { createHash, randomBytes } from "node:crypto";
 import { CITY_CENTRES } from "../catalog/eta.js";
 import { db, type DbClient } from "../db/client.js";
+import { publish } from "../events/events.js";
 import { AppError } from "../middleware/errors.js";
 import * as profileRepository from "../profile/profile.repository.js";
 import * as authRepository from "./auth.repository.js";
-import type { EvalProfile, LoginInput, SignupInput } from "./auth.types.js";
+import type { AppName, EvalProfile, LoginInput, SignupInput } from "./auth.types.js";
 import { hashPassword, verifyPassword } from "./password.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -50,9 +51,24 @@ export async function createEvalToken({ budget, ...profile }: EvalProfile): Prom
   });
 }
 
-/** A separate token to paste into Claude, Cursor or MCP Inspector. */
-export function createMcpToken(userId: string): Promise<string> {
-  return issueToken(userId, LOGIN_TOKEN_DAYS);
+/** A separate token for one app, such as Claude Code, so each app can be disconnected on its own. */
+export function createMcpToken(userId: string, app: AppName): Promise<string> {
+  return db.transaction(async (tx) => {
+    await authRepository.revokeUnusedTokens(userId, app, tx);
+    return issueToken(userId, LOGIN_TOKEN_DAYS, tx, app);
+  });
+}
+
+export const listApps = authRepository.findApps;
+
+/** Called for every MCP request. The "Connect apps" page shows it at once. */
+export async function noteAppUse(token: string): Promise<void> {
+  const userId = await authRepository.touchApp(hashToken(token));
+  if (userId) publish(userId, { type: "app" });
+}
+
+export async function disconnectApp(userId: string, id: string): Promise<void> {
+  if (!(await authRepository.revokeApp(userId, id))) throw new AppError(404, "APP_NOT_FOUND", "This app is not connected.");
 }
 
 export function findUserIdByToken(token: string): Promise<string | undefined> {
@@ -63,10 +79,10 @@ export function logout(token: string): Promise<void> {
   return authRepository.revokeToken(hashToken(token));
 }
 
-async function issueToken(userId: string, days: number, client: DbClient = db): Promise<string> {
+async function issueToken(userId: string, days: number, client: DbClient = db, app?: AppName): Promise<string> {
   const token = `twg_${randomBytes(32).toString("base64url")}`;
   const expiresAt = new Date(Date.now() + days * DAY_MS);
-  await authRepository.saveToken({ userId, tokenHash: hashToken(token), expiresAt }, client);
+  await authRepository.saveToken({ userId, tokenHash: hashToken(token), expiresAt, app }, client);
   return token;
 }
 

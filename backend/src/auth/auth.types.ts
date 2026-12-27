@@ -20,6 +20,12 @@ export const loginSchema = z.object({
   password: z.string().max(128),
 });
 
+export const APPS = ["claude-code", "cursor", "vscode", "other"] as const;
+export type AppName = (typeof APPS)[number];
+
+/** The app that gets the token. Without a body it is an app we don't know. */
+export const mcpTokenSchema = z.object({ app: z.enum(APPS).default("other") }).prefault({});
+
 /** Contract used by the automated tests: POST /api/eval/token. */
 export const evalProfileSchema = z.object({
   diet: dietSchema,
