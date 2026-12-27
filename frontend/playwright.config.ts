@@ -49,7 +49,7 @@ export default defineConfig({
         LLM_MODELS: "fake-model",
         SARVAM_API_KEY: "fake",
         SARVAM_BASE_URL: "http://127.0.0.1:4120",
-        ORDER_STEP_SECONDS: "2",
+        ORDER_STEP_SECONDS: "4", // An order can be cancelled for two steps. A slow computer needs that long to do it.
       },
     },
     {

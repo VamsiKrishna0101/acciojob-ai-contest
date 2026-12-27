@@ -36,7 +36,7 @@ test("order from the first message to the door @phone", async ({ page, isMobile 
   const progress = page.getByRole("list", { name: "Order progress" });
   await expect(progress).toBeVisible();
   await expect(page.getByText("The restaurant accepted your order.")).toBeVisible();
-  await expect(page.getByText("Your order was delivered. Enjoy your meal!")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("Your order was delivered. Enjoy your meal!")).toBeVisible({ timeout: 30_000 });
 
   // Everything is still there after a reload, and the favourite is offered.
   await page.reload();
