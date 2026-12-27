@@ -30,6 +30,14 @@ describe("a database address, as it is copied", () => {
     expect(toDatabaseUrl(copied)).toBe(copied);
   });
 
+  it.each([
+    ["quotes", (it: string) => `"${it}"`],
+    ["the whole line", (it: string) => `DATABASE_URL="${it}"`],
+  ])("accepts %s pasted into a host's settings", (_, paste) => {
+    const copied = address("x#1", "db.example.com/app");
+    expect(toDatabaseUrl(paste(copied))).toBe(address("x%231", "db.example.com/app"));
+  });
+
   it("says so when the password was never filled in", () => {
     const copied = address("[YOUR-PASSWORD]", "db.example.com:5432/postgres");
     expect(() => toDatabaseUrl(copied)).toThrow("Write your own password into DATABASE_URL.");

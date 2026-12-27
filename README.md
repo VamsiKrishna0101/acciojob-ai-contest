@@ -236,7 +236,7 @@ working after 10 minutes or when anything in the order changes.
 
 | Command | What it checks |
 |---|---|
-| `npm test` in `backend` | 167 tests: guardrails, API, voice, replies that break off, MCP with two client versions, and the agent with a scripted LLM that obeys attackers. Set `TEST_DATABASE_URL` to a separate, throwaway Postgres, or the integration tests are skipped |
+| `npm test` in `backend` | 169 tests: guardrails, API, voice, replies that break off, MCP with two client versions, and the agent with a scripted LLM that obeys attackers. Set `TEST_DATABASE_URL` to a separate, throwaway Postgres, or the integration tests are skipped |
 | `npm test` in `frontend` | 30 test runs, 27 on a laptop and 3 on a phone: a full order, the dishes Genie names for all 3,000 in the dataset, an order by voice with a recording as the microphone, a blocked microphone, one without sound, weak and noisy ones, a voice service that fails, two confirmations, spending limit, group order, browsing, cancelling, login. Needs `npm run build` and a migrated, seeded `TEST_DATABASE_URL` |
 | `npm run voice:check` in `backend` | The voice with the real Sarvam: it says a sentence, sends it like a microphone would, and shows what it heard. Costs a few paise |
 | `npm run evals` in `backend` | The 40 sample intents with the real LLM. Needs the backend running. Takes about 30 minutes, to stay within Gemini's free 15 requests a minute; with a paid key, set `EVAL_REQUESTS_PER_MINUTE=300`. Add `-- --only 1,5` for a few |

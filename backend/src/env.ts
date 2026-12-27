@@ -9,7 +9,7 @@ try {
 
 const envSchema = z.object({
   DATABASE_URL: z
-    .string()
+    .string("is missing. Without a database, the backend can't start.")
     .transform(toDatabaseUrl)
     .pipe(z.url({ protocol: /^postgres(ql)?$/ })),
   PORT: z.coerce.number().int().positive().default(4000),
