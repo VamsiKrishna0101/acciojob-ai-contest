@@ -168,7 +168,7 @@ function wrongReasons({ text, tools }: Turn): string[] {
     const isTrueFor = (dish: any) =>
       (!/fastest|quickest/i.test(line) || isLowest(dish, (d) => d.eta_minutes)) &&
       (!/cheapest|lowest price/i.test(line) || isLowest(dish, (d) => d.price)) &&
-      (!/(best|highest|top)[- ]rated/i.test(line) ||
+      (!/(best|highest|top)[- ]rat(ed|ing)/i.test(line) ||
         isLowest(dish, (d) => -d.rating) ||
         isLowest(dish, (d) => -d.restaurant.rating)) &&
       numbers(/(\d+) min/g).every((minutes) => minutes === dish.eta_minutes) &&

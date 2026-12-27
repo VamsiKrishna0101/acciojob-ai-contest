@@ -13,7 +13,9 @@ const MILD = 1;
  * 25 dishes itself gets some of them wrong, so code compares and Genie only finds the words.
  */
 export function addReasons(result: any, { budget, orderedIds }: ReasonsFor): void {
-  const dishes: any[] = (result?.no_match?.alternatives ?? result?.restaurants ?? []).flatMap((r: any) => r.dishes);
+  const restaurants: any[] = result?.no_match?.alternatives ?? result?.restaurants ?? [];
+  for (const restaurant of restaurants) restaurant.dishes = withoutTwins(restaurant.dishes);
+  const dishes = restaurants.flatMap((restaurant) => restaurant.dishes);
   // Only one dish gets each of these, so the reasons differ from dish to dish.
   const lowest = (value: (dish: any) => number) => dishes.toSorted((a, b) => value(a) - value(b))[0];
   const fastest = lowest((dish) => dish.eta_minutes);
@@ -32,3 +34,10 @@ export function addReasons(result: any, { budget, orderedIds }: ReasonsFor): voi
     ].filter((reason) => typeof reason === "string");
   }
 }
+
+/**
+ * Some kitchens list a dish twice, with the same name and price but another rating and time.
+ * Nobody could tell which one Genie means, so only the first stays, which suits the search best.
+ */
+const withoutTwins = (dishes: any[]) =>
+  dishes.filter(({ name, price }, index) => dishes.findIndex((d) => d.name === name && d.price === price) === index);

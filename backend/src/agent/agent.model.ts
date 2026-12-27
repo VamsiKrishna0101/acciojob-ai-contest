@@ -3,7 +3,7 @@ import { env } from "../env.js";
 import { AppError } from "../middleware/errors.js";
 import { finishBrokenReply, forTheRest, type Model, type ModelOptions } from "./agent.stream.js";
 
-const ANSWER_MUST_START_WITHIN_MS = 15_000;
+const ANSWER_MUST_START_WITHIN_MS = 8_000;
 /** After a failure, such as a rate limit, a model is tried last for this long. */
 const REST_MS = 30_000;
 const restingUntil = new Map<string, number>();

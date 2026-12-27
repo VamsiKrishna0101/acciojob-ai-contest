@@ -159,6 +159,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Genie", () => {
     expect(withReason("ordered_before").map(({ id }) => id)).toEqual(["D0025"]);
     expect(withReason("in_budget")).toEqual(dishes.filter(({ price }) => price <= 300));
     expect(withReason("very_spicy")).toHaveLength(dishes.length);
+    // Two dishes with the same name and price in one kitchen can't be told apart.
+    for (const { dishes } of results[0].restaurants) {
+      expect(new Set(dishes.map(({ name, price }: any) => name + price)).size).toBe(dishes.length);
+    }
   });
 
   it("lets friends add dishes, within the host's rules", async () => {
