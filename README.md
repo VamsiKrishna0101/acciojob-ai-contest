@@ -166,12 +166,15 @@ npm run dev
 ### The database
 
 It is Postgres. `node start.mjs` brings its own, in the folder `.local`, and needs nothing from you. To use another one,
-such as a free [Neon](https://neon.tech) database, put its address in `.env` next to `start.mjs`, and the tables and
-dishes are created there:
+such as a free [Supabase](https://supabase.com) or [Neon](https://neon.tech) database, put its address in `.env` next to
+`start.mjs`, as it was copied, and the tables and dishes are created there:
 
 ```
-DATABASE_URL=postgresql://user:password@host/database?sslmode=require
+DATABASE_URL="postgresql://user:password@host/database"
 ```
+
+On Supabase, copy the **Session pooler** address (Connect, at the top of the project). The direct one needs IPv6, which
+many networks and Render don't have.
 
 | In `backend` | What it does |
 |---|---|
@@ -233,7 +236,7 @@ working after 10 minutes or when anything in the order changes.
 
 | Command | What it checks |
 |---|---|
-| `npm test` in `backend` | 153 tests: guardrails, API, voice, replies that break off, MCP with two client versions, and the agent with a scripted LLM that obeys attackers. Set `TEST_DATABASE_URL` to a separate, throwaway Postgres, or the integration tests are skipped |
+| `npm test` in `backend` | 167 tests: guardrails, API, voice, replies that break off, MCP with two client versions, and the agent with a scripted LLM that obeys attackers. Set `TEST_DATABASE_URL` to a separate, throwaway Postgres, or the integration tests are skipped |
 | `npm test` in `frontend` | 30 test runs, 27 on a laptop and 3 on a phone: a full order, the dishes Genie names for all 3,000 in the dataset, an order by voice with a recording as the microphone, a blocked microphone, one without sound, weak and noisy ones, a voice service that fails, two confirmations, spending limit, group order, browsing, cancelling, login. Needs `npm run build` and a migrated, seeded `TEST_DATABASE_URL` |
 | `npm run voice:check` in `backend` | The voice with the real Sarvam: it says a sentence, sends it like a microphone would, and shows what it heard. Costs a few paise |
 | `npm run evals` in `backend` | The 40 sample intents with the real LLM. Needs the backend running. Takes about 30 minutes, to stay within Gemini's free 15 requests a minute; with a paid key, set `EVAL_REQUESTS_PER_MINUTE=300`. Add `-- --only 1,5` for a few |
@@ -242,8 +245,9 @@ The first two also run in GitHub Actions on every push.
 
 ## Deploy
 
-1. **Database:** create a project on [Neon](https://neon.tech), in the region Singapore like the backend, and copy its
-   connection string (the direct one, not the pooled one).
+1. **Database:** create a project on [Supabase](https://supabase.com), best in the region Singapore like the backend, and
+   copy its **Session pooler** address (Connect, at the top of the project). Put your password into it. The tables and
+   dishes come with the next step.
 2. **Backend:** on [Render](https://render.com), choose *New > Blueprint* and pick this repository. It reads
    `render.yaml` and asks for `DATABASE_URL`, `LLM_API_KEY` and `SARVAM_API_KEY`. Each deploy runs `npm run db:setup`, and fails if the
    database is not complete.

@@ -160,7 +160,8 @@ and the database can't drift apart.
 
 The database has its own rules, so a bug in the code can't store nonsense: a price or a quantity below 1, a spice level
 above 5, a dish without a restaurant, or two orders from the same preview are refused. `npm run db:check` compares all
-3,120 rows of the dataset with the contest's files. `/health` answers 503 if the database can't be reached.
+3,120 rows of the dataset with the contest's files. Row level security is on for every table, because a host such as
+Supabase can offer tables over its own web API: only the backend, which owns them, can read or change them. `/health` answers 503 if the database can't be reached.
 
 ## Search that explains itself
 

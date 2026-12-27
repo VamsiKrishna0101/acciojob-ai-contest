@@ -37,6 +37,8 @@ const time = () => timestamp({ withTimezone: true });
 const createdAt = () => time().notNull().defaultNow();
 const allergenList = () => allergenEnum().array().notNull().default(sql`'{}'`);
 
+// Every table has row level security on. A host such as Supabase could otherwise offer it over its own web API.
+
 // ---------- Users ----------
 
 export const users = pgTable("users", {
@@ -45,7 +47,7 @@ export const users = pgTable("users", {
   email: text().unique(),
   passwordHash: text(),
   createdAt: createdAt(),
-});
+}).enableRLS();
 
 const userId = () =>
   uuid()
@@ -66,7 +68,7 @@ export const profiles = pgTable(
     lng: doublePrecision().notNull(),
   },
   (t) => [check("profile_budget_positive", sql`${t.budget} > 0`)],
-);
+).enableRLS();
 
 export const apiTokens = pgTable(
   "api_tokens",
@@ -83,7 +85,7 @@ export const apiTokens = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index().on(t.userId)],
-);
+).enableRLS();
 
 // ---------- Catalog ----------
 
@@ -108,7 +110,7 @@ export const restaurants = pgTable(
     check("restaurant_rating_range", sql`${t.rating} between 0 and 5`),
     check("restaurant_price_band_range", sql`${t.priceBand} between 1 and 4`),
   ],
-);
+).enableRLS();
 
 export const dishes = pgTable(
   "dishes",
@@ -133,7 +135,7 @@ export const dishes = pgTable(
     check("dish_spice_level_range", sql`${t.spiceLevel} between 0 and 5`),
     check("dish_rating_range", sql`${t.rating} between 0 and 5`),
   ],
-);
+).enableRLS();
 
 // ---------- Cart ----------
 
@@ -147,7 +149,7 @@ export const carts = pgTable("carts", {
   avoidAllergens: allergenList(),
   maxTotal: integer(),
   updatedAt: createdAt(),
-});
+}).enableRLS();
 
 export const cartItems = pgTable(
   "cart_items",
@@ -162,7 +164,7 @@ export const cartItems = pgTable(
     quantity: integer().notNull(),
   },
   (t) => [unique().on(t.cartId, t.dishId), check("cart_quantity_positive", sql`${t.quantity} > 0`)],
-);
+).enableRLS();
 
 // ---------- Orders ----------
 
@@ -186,7 +188,7 @@ export const orderPreviews = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index().on(t.userId)],
-);
+).enableRLS();
 
 export const orders = pgTable(
   "orders",
@@ -214,7 +216,7 @@ export const orders = pgTable(
     index().on(t.nextStatusAt),
     check("order_total_positive", sql`${t.total} > 0`),
   ],
-);
+).enableRLS();
 
 const orderId = () =>
   uuid()
@@ -238,7 +240,7 @@ export const orderItems = pgTable(
     index().on(t.orderId),
     check("order_quantity_positive", sql`${t.quantity} > 0`),
   ],
-);
+).enableRLS();
 
 export const orderEvents = pgTable(
   "order_events",
@@ -249,7 +251,7 @@ export const orderEvents = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index().on(t.orderId, t.createdAt)],
-);
+).enableRLS();
 
 // ---------- Group orders ----------
 
@@ -267,7 +269,7 @@ export const groupLinks = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index().on(t.hostId)],
-);
+).enableRLS();
 
 /** Who added what, only to show in the UI. The cart itself is in cart_items. */
 export const groupItems = pgTable(
@@ -285,7 +287,7 @@ export const groupItems = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index().on(t.linkId), check("group_quantity_positive", sql`${t.quantity} > 0`)],
-);
+).enableRLS();
 
 // ---------- Genie chat ----------
 
@@ -293,7 +295,7 @@ export const conversations = pgTable(
   "conversations",
   { id: id(), userId: userId(), createdAt: createdAt() },
   (t) => [index().on(t.userId)],
-);
+).enableRLS();
 
 export const messages = pgTable(
   "messages",
@@ -307,4 +309,4 @@ export const messages = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index().on(t.conversationId, t.createdAt)],
-);
+).enableRLS();
