@@ -2,7 +2,7 @@
 // Hinglish made the model answer 13 of 69 English messages in Hinglish.
 
 const HINGLISH =
-  /\b(kuch|kya|hai|hain|chahiye|chahie|mujhe|mujhko|mera|meri|mere|hum|aur|nahi|nahin|haan|karo|kardo|kar do|dikhao|batao|bhai|yaar|khana|khane|teekha|tikha|meetha|sasta|jaldi|thoda|zyada|andar|abhi|aaj|theek|thik|mangwao|mangwa|bhej|koi|accha|achha|bhook|kitna|kitne|ruko|chalega)\b/i;
+  /\b(kuch|kya|hai|hain|chahiye|chahie|mujhe|mujhko|mera|meri|mere|hum|aur|nahi|nahin|haan|karo|kardo|kar do|dikhao|dikhaiye|batao|bataiye|dijiye|kijiye|bhai|yaar|khana|khane|teekha|tikha|meetha|sasta|jaldi|thoda|zyada|andar|abhi|aaj|theek|thik|mangwao|mangwa|bhej|koi|accha|achha|bhook|bhookh|bhukh|kitna|kitne|ruko|chalega|yeh|yahan|aap|aapka|aapke|aapki|liye|sirf|kar doon|doon|rupaye|raha|rahi|wala|wali)\b/i;
 const SHORT_ANSWER_WORDS = 3;
 
 export type ReplyLanguage = "english" | "hinglish" | "hindi" | "other";

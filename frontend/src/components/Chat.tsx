@@ -17,7 +17,8 @@ import {
   type Suggestions,
 } from "@/lib/types";
 import { useCart } from "@/lib/useCart";
-import { useVoice, type VoiceLanguage } from "@/lib/useVoice";
+import { openAudio } from "@/lib/voice/engine";
+import { useVoice } from "@/lib/voice/useVoice";
 import { CartBar } from "./CartBar";
 import { ChatLayout } from "./ChatLayout";
 import { Composer } from "./Composer";
@@ -25,6 +26,7 @@ import { Conversation, type NewsItem } from "./Conversation";
 import { DishStageLoading } from "./DishStage";
 import { FoodBoard } from "./FoodBoard";
 import { STATUS_NEWS } from "./OrderTracker";
+import { VoiceBar } from "./VoiceBar";
 
 interface SavedChat {
   conversationId: string;
@@ -37,6 +39,7 @@ interface Start extends SavedChat {
   profile: Profile;
   suggestions: Suggestions;
   popular: BoardDish[];
+  hasSarvam: boolean;
 }
 
 /** Loads everything once, then opens the conversation. */
@@ -47,15 +50,17 @@ export function Chat() {
   const load = useCallback(async () => {
     setError("");
     try {
-      const [conversation, cart, orders, profile, suggestions, search] = await Promise.all([
+      const [conversation, cart, orders, profile, suggestions, search, voice] = await Promise.all([
         api<SavedChat>("/chat"),
         api<Cart>("/cart"),
         api<Order[]>("/orders"),
         api<Profile>("/profile"),
         api<Suggestions>("/chat/suggestions"),
         api<SearchResult>("/restaurants"),
+        api<{ sarvam: boolean }>("/voice"),
       ]);
-      setStart({ ...conversation, cart, orders, profile, suggestions, popular: pickDishes(search.restaurants) });
+      const popular = pickDishes(search.restaurants);
+      setStart({ ...conversation, cart, orders, profile, suggestions, popular, hasSarvam: voice.sarvam });
     } catch (cause) {
       setError(errorText(cause));
     }
@@ -104,8 +109,7 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
   const { conversationId } = start;
   const [news, setNews] = useState<NewsItem[]>([]);
   const [draft, setDraft] = useState("");
-  const [language, setLanguage] = useState<VoiceLanguage>("en-IN");
-  const [speaking, setSpeaking] = useState(false);
+  const [readsAloud, setReadsAloud] = useState(false);
   const lastMessageId = useRef<string | undefined>(undefined);
   const cartState = useCart(start, (event) => {
     const text = event.type === "order" && STATUS_NEWS[event.status as Order["status"]];
@@ -119,37 +123,45 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
       new DefaultChatTransport<ChatMessage>({
         api: "/api/chat",
         // The backend keeps the history, so only the new message is sent.
-        prepareSendMessagesRequest: ({ messages }) => ({
-          body: { conversationId, message: textOf(messages.at(-1)!) },
+        prepareSendMessagesRequest: ({ messages, body }) => ({
+          body: { conversationId, message: textOf(messages.at(-1)!), ...body },
         }),
       }),
   );
 
-  const answerAloud = useRef(false);
-  const voice = useVoice((text) => {
-    answerAloud.current = true; // Asked by voice, so answered by voice.
-    send(text);
-  });
-
+  const reply = useRef("");
   const { messages, setMessages, sendMessage, status, error, clearError } = useChat<ChatMessage>({
     id: conversationId,
     messages: start.messages,
     transport,
     onFinish: ({ message, isError }) => {
       void refresh();
-      if (!isError && (speaking || answerAloud.current)) voice.speak(textOf(message), language);
-      answerAloud.current = false;
+      reply.current = isError ? "" : textOf(message);
     },
   });
   const busy = status === "submitted" || status === "streaming";
   const lastMessage = messages.at(-1);
 
-  function send(text: string) {
-    if (!text.trim() || busy) return;
-    voice.hush();
+  /** Sends a message and returns the reply. It is empty when something went wrong. */
+  async function ask(text: string, options: { voice?: boolean } = {}): Promise<string> {
+    reply.current = "";
     clearError();
     setDraft("");
-    void sendMessage({ text: text.trim() });
+    await sendMessage({ text }, { body: options });
+    return reply.current;
+  }
+
+  const voice = useVoice({ hasSarvam: start.hasSarvam, ask: (text) => ask(text, { voice: true }) });
+  const isTalking = voice.phase !== "off";
+
+  /** Typed or tapped. During a conversation by voice it is an answer like any other. */
+  async function send(text: string) {
+    if (!text.trim() || busy) return;
+    if (isTalking) return voice.talk(text.trim());
+    voice.stop(); // It may still be reading the last reply.
+    if (readsAloud) openAudio();
+    const answer = await ask(text.trim());
+    if (readsAloud && answer) await voice.read(answer);
   }
 
   async function retry() {
@@ -162,7 +174,7 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
       clearError();
       setMessages(saved.messages);
     } else {
-      send(textOf(lastAsked));
+      void send(textOf(lastAsked));
     }
   }
 
@@ -192,6 +204,16 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
     return () => observer.disconnect();
   }, [hasMessages, atBottom, toBottom]);
 
+  // The Stop button is gone after a conversation by voice, so the keyboard goes back to where it began.
+  const talkButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!isTalking) return;
+    return () =>
+      void requestAnimationFrame(() => {
+        if (document.activeElement === document.body) talkButton.current?.focus();
+      });
+  }, [isTalking]);
+
   // On a laptop the user can start typing at once. On a phone that would open the keyboard.
   useEffect(() => {
     if (window.matchMedia("(hover: hover)").matches) inputRef.current?.focus();
@@ -199,6 +221,13 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
 
   const board = boardOf(messages, busy);
   const isStale = board.kind === "check" && !busy && board.preview.total !== cart.total;
+
+  const voiceHint =
+    board.kind === "check" && !isStale
+      ? "Say “haan, kar do” to order it, or say what to change."
+      : hasMessages
+        ? "Hindi, English or both."
+        : "Say “kuch teekha chahiye”.";
 
   const chat = (
     <>
@@ -236,21 +265,24 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
         </button>
       )}
       <div className="px-4 pb-1.5 lg:px-7 lg:pb-3">
-        <Composer
-          inputRef={inputRef}
-          value={draft}
-          onValue={setDraft}
-          onSend={() => send(draft)}
-          busy={busy}
-          voice={voice}
-          language={language}
-          onLanguage={setLanguage}
-          speaking={speaking}
-          onSpeaking={(on) => {
-            setSpeaking(on);
-            if (!on) voice.hush();
-          }}
-        />
+        {isTalking ? (
+          <VoiceBar voice={voice} hint={voiceHint} />
+        ) : (
+          <Composer
+            inputRef={inputRef}
+            talkRef={talkButton}
+            value={draft}
+            onValue={setDraft}
+            onSend={() => send(draft)}
+            busy={busy}
+            voice={voice}
+            readsAloud={readsAloud}
+            onReadsAloud={(on) => {
+              setReadsAloud(on);
+              if (!on) voice.stop();
+            }}
+          />
+        )}
       </div>
     </>
   );
@@ -278,7 +310,10 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
             orders={orders}
             busy={busy}
             onSay={send}
-            onType={() => inputRef.current?.focus()}
+            onType={() => {
+              voice.stop();
+              requestAnimationFrame(() => inputRef.current?.focus()); // The field is back by then.
+            }}
           />
           <CartBar state={cartState} busy={busy} inView={isStale ? undefined : board.kind} onSay={send} />
         </>

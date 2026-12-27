@@ -1,5 +1,5 @@
 # Render Blueprint for the backend. In Render: New > Blueprint > pick this repository.
-# It asks for DATABASE_URL (a Neon or other Postgres connection string) and LLM_API_KEY.
+# It asks for DATABASE_URL (a Neon or other Postgres connection string), LLM_API_KEY and SARVAM_API_KEY.
 services:
   - type: web
     name: twiggy-backend
@@ -17,6 +17,9 @@ services:
       - key: DATABASE_URL
         sync: false
       - key: LLM_API_KEY
+        sync: false
+      # Genie's voice. Without it, the web app uses the browser's voice.
+      - key: SARVAM_API_KEY
         sync: false
       - key: ORDER_STEP_SECONDS
         value: 20

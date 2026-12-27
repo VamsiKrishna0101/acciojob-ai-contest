@@ -83,10 +83,10 @@ export function findShownConfirmation(history: readonly ChatMessage[]): string |
 }
 
 const YES =
-  /\b(yes|yeah|yep|yup|ok|okay|sure|confirm(ed)?|go ahead|do it|place (it|the order|my order)|order it|haan?|han ji|ji|theek hai|thik hai|kar do|kardo|karo|mangwa do|manga do)\b|हाँ|हां|जी|ठीक है|कर दो|👍|✅/iu;
+  /\b(yes|yeah|yep|yup|ok|okay|sure|confirm(ed)?|go ahead|do it|place (it|the order|my order)|order it|haan?|ji|theek hai|thik hai|kar do|kardo|kar dijiye|kar dijie|karo|mangwa do|manga do)\b|हाँ|हां|जी|ठीक है|कर दो|👍|✅/iu;
 /** Any sign of a doubt, a change or a question means it is not a clear yes. */
 const NOT_A_CLEAR_YES =
-  /\b(no|not|don'?t|dont|never|wait|stop|cancel|but|instead|change|remove|swap|replace|add|except|only if|unless|later|else|other|another|different|more|what|which|how|why|show|nahi|nahin|nai|mat|ruko|ruk|lekin|par|badal)\b|नहीं|मत|रुको|लेकिन|\?|\d/iu;
+  /\b(do kar ?do|no|not|don'?t|dont|never|wait|stop|cancel|but|instead|change|remove|swap|replace|add|except|only if|unless|later|else|other|another|different|more|what|which|how|why|show|nahi|nahin|nai|mat|ruko|ruk|lekin|par|badal|aur|kya|kitn[aei]|kam|zyada|thoda|hata(o|do)?|doosra|dusra)\b|नहीं|मत|रुको|लेकिन|दो कर दो|और|क्या|कितन|कम|ज़्यादा|ज्यादा|थोड़ा|हटा|बदल|दूसर|\?|\d/iu;
 const MAX_YES_LENGTH = 80;
 
 /** Deliberately strict: when unsure, Genie asks again instead of ordering. */

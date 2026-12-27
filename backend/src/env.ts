@@ -22,6 +22,9 @@ const envSchema = z.object({
     .string()
     .default("gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash")
     .transform((text) => text.split(",").map((name) => name.trim()).filter(Boolean)),
+  /** Genie's voice: https://dashboard.sarvam.ai. Without it, the web app uses the browser's voice. */
+  SARVAM_API_KEY: z.string().trim().optional(),
+  SARVAM_BASE_URL: z.url().default("https://api.sarvam.ai"),
   /** How long the simulator keeps an order in each status. */
   ORDER_STEP_SECONDS: z.coerce.number().positive().default(30),
 });

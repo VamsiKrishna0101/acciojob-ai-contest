@@ -22,8 +22,9 @@ The project has three parts: a food ordering **backend**, an **MCP server** that
 - **Live cart.** The cart updates while Genie works, and also when you order from Claude Code or a friend adds a dish.
 - **Live tracking.** Order progress is pushed into the open page and the chat, where you can cancel or order again.
 - **Your usual.** Genie remembers what you order most and offers it.
-- **Extras:** voice in and out, Hinglish, group orders through a shared link, and ideas that fit the time of day and
-  the weather.
+- **Order by talking.** Tap *Talk* once and have a conversation, in Hindi, English or both. "Haan, kar do" places the
+  order. [More below](#talk-to-genie).
+- **Extras:** Hinglish, group orders through a shared link, and ideas that fit the time of day and the weather.
 
 | Check the bill, then say yes | Live tracking | On a phone |
 |---|---|---|
@@ -33,6 +34,29 @@ The dataset has no pictures, so each of its 46 dishes got a real photo with a fr
 background. The makers are credited in the app under *Photo credits*. A few show a close relative of the dish. A
 vegetarian dish never shows meat or fish. Which dish has which colour and word is one table,
 [`looks.ts`](frontend/src/lib/looks.ts).
+
+## Talk to Genie
+
+![Genie is listening. The bill is on the right, and the hint says: Say "haan, kar do" to order it](docs/voice.jpg)
+
+Tap **Talk**, say "kuch teekha chahiye", and listen. Genie notices when you stop speaking, answers out loud, and
+listens again, so one tap is enough for a whole order. Yellow is your turn, black is Genie's. *Answer* interrupts it,
+*Stop* or a silence ends the conversation.
+
+- **Sarvam hears and speaks** (Saaras v4 and Bulbul v4), because it is made for Indian languages and for mixing them
+  with English. Gemini stays the brain. Sarvam also gets the names of all 46 dishes, so it knows what to expect.
+- **Talking is not a shortcut around the rules.** Speech becomes a normal chat message, so there is the same preview, the
+  same check of diet and limits, and the same need for a clear yes. "Haan, aur ek dosa" is not one.
+- **More languages:** a full sentence in Bengali, Gujarati, Kannada, Punjabi, Tamil or Telugu gets its answer in that
+  language. To order there, say "OK".
+- **A spare voice:** without a Sarvam key, or if Sarvam fails, the browser's own voice takes over.
+
+Put the key ([sarvam.ai](https://dashboard.sarvam.ai), it comes with free credit) in `.env`, and `node start.mjs` tries
+it and says if it works:
+
+```
+SARVAM_API_KEY=your-key
+```
 
 ## Eval results
 
@@ -101,7 +125,7 @@ You need Node 22+, a Postgres database, and a key for an LLM. The default is Gem
 # Backend: http://localhost:4000
 cd backend
 npm install
-cp .env.example .env    # set DATABASE_URL and LLM_API_KEY
+cp .env.example .env    # set DATABASE_URL and LLM_API_KEY, and SARVAM_API_KEY for the voice
 npm run db:setup        # tables, 120 restaurants and 3,000 dishes, then a check of every row
 npm run dev
 
@@ -182,8 +206,9 @@ working after 10 minutes or when anything in the order changes.
 
 | Command | What it checks |
 |---|---|
-| `npm test` in `backend` | 106 tests: guardrails, API, MCP with two client versions, and the agent with a scripted LLM that obeys attackers. Set `TEST_DATABASE_URL` to a separate, throwaway Postgres, or the integration tests are skipped |
-| `npm test` in `frontend` | 17 browser test runs, 14 on a laptop and 3 on a phone: a full order, two confirmations, spending limit, group order, browsing, cancelling, login. Needs `npm run build` and a migrated, seeded `TEST_DATABASE_URL` |
+| `npm test` in `backend` | 131 tests: guardrails, API, voice, MCP with two client versions, and the agent with a scripted LLM that obeys attackers. Set `TEST_DATABASE_URL` to a separate, throwaway Postgres, or the integration tests are skipped |
+| `npm test` in `frontend` | 18 browser test runs, 15 on a laptop and 3 on a phone: a full order, an order by voice with a recording as the microphone, two confirmations, spending limit, group order, browsing, cancelling, login. Needs `npm run build` and a migrated, seeded `TEST_DATABASE_URL` |
+| `npm run voice:check` in `backend` | The voice with the real Sarvam: it says a sentence and listens to itself. Costs a few paise |
 | `npm run evals` in `backend` | The 40 sample intents with the real LLM. Needs the backend running. Takes about 30 minutes, to stay within Gemini's free 15 requests a minute; with a paid key, set `EVAL_REQUESTS_PER_MINUTE=300`. Add `-- --only 1,5` for a few |
 
 The first two also run in GitHub Actions on every push.
@@ -193,7 +218,7 @@ The first two also run in GitHub Actions on every push.
 1. **Database:** create a project on [Neon](https://neon.tech), in the region Singapore like the backend, and copy its
    connection string (the direct one, not the pooled one).
 2. **Backend:** on [Render](https://render.com), choose *New > Blueprint* and pick this repository. It reads
-   `render.yaml` and asks for `DATABASE_URL` and `LLM_API_KEY`. Each deploy runs `npm run db:setup`, and fails if the
+   `render.yaml` and asks for `DATABASE_URL`, `LLM_API_KEY` and `SARVAM_API_KEY`. Each deploy runs `npm run db:setup`, and fails if the
    database is not complete.
 3. **Web app:** on [Vercel](https://vercel.com), import this repository, set the root directory to `frontend`, and add
    `BACKEND_URL` with the Render address, without a slash at the end.
@@ -222,6 +247,7 @@ key with billing turned on. A request costs about half a cent.
 | `POST /api/orders/:id/cancel` | Cancel, until the kitchen starts cooking |
 | `GET`, `POST /api/chat`, `POST /api/chat/new` | Read the chat, send a message (streams the reply), start a new one |
 | `GET /api/chat/suggestions` | Greeting and ideas for right now |
+| `POST /api/voice/listen`, `/api/voice/speak` | A WAV recording to text, and text to sound. `GET /api/voice` says if Sarvam is set up |
 | `GET /api/events` | Live cart and order changes (Server-Sent Events) |
 | `POST /api/group` | Create or get the link for a group order |
 | `GET /api/group/:code`, `POST /api/group/:code/items` | What a friend sees, and adding a dish. No account needed |

@@ -7,6 +7,7 @@ interface PromptContext {
   profile: Profile;
   cart: CartView;
   language: ReplyLanguage;
+  voice: boolean;
   /** What is cooking now, in this city, for this diet. */
   cuisines: string[];
   favourites: { dishId: string; dishName: string; restaurantName: string; timesOrdered: number }[];
@@ -54,8 +55,12 @@ const LANGUAGES: Record<ReplyLanguage, string> = {
   english: "English",
   hinglish: 'Hinglish (Hindi in Latin letters). To ask for the yes, say "Order kar doon?"',
   hindi: "Hindi in Devanagari script",
-  other: "the language and script of their last message",
+  other:
+    'the language and script of their last full sentence. To ask for the yes, tell them to say "OK": the app does not know yes in every language',
 };
+
+const VOICE = `
+- The user is talking to you and will hear this reply. Say it in 1 or 2 short sentences, like a person on the phone. No lists. Name at most 2 dishes: the screen shows the others.`;
 
 /** Not every city has a Healthy kitchen. Then the lightest food it does have is the honest answer. */
 const LIGHTEST_FIRST = ["Healthy", "South Indian", "Seafood", "Chinese", "North Indian", "Street Food"];
@@ -65,7 +70,7 @@ function lightFood(cuisines: string[]): string {
   return `max_spice 2${cuisine ? ` and cuisine ${cuisine}` : ""}. There is no Healthy kitchen here: do not search for one, and say so when you offer something light`;
 }
 
-export function buildPrompt({ profile, cart, favourites, language, cuisines }: PromptContext): string {
+export function buildPrompt({ profile, cart, favourites, language, cuisines, voice }: PromptContext): string {
   const cartText = cart.items.length
     ? `${cart.items.map((item) => `${item.quantity} × ${item.name} (${item.dishId})`).join(", ")} from ${cart.restaurant?.name}. Total ₹${cart.total}.`
     : "empty";
@@ -83,5 +88,5 @@ export function buildPrompt({ profile, cart, favourites, language, cuisines }: P
 - User: ${profile.name ?? "no name given"}, in ${profile.city}
 - Diet: ${profile.diet}. Allergens: ${profile.allergens.join(", ") || "none"}. Usual budget: ${profile.budget ? `₹${profile.budget} (going over is allowed, but mention it)` : "not set"}
 - Cart: ${cartText}
-- Past favourites: ${favouritesText}. For "my usual", add these directly by dish id.`;
+- Past favourites: ${favouritesText}. For "my usual", add these directly by dish id.${voice ? VOICE : ""}`;
 }

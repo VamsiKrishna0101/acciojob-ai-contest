@@ -11,6 +11,7 @@ import { mcpRoutes } from "./mcp/mcp.routes.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
 import { ordersRoutes } from "./orders/orders.routes.js";
 import { profileRoutes } from "./profile/profile.routes.js";
+import { voiceRoutes } from "./voice/voice.routes.js";
 
 export function createApp() {
   const app = express();
@@ -36,6 +37,7 @@ export function createApp() {
   app.use("/api/group", groupRoutes);
   app.use("/api/events", eventsRoutes);
   app.use("/api/chat", agentRoutes);
+  app.use("/api/voice", voiceRoutes);
   app.use("/mcp", mcpRoutes);
 
   app.use(notFound);

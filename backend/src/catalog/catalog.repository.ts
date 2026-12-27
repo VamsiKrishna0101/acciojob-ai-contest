@@ -1,4 +1,4 @@
-import { eq, getTableColumns, inArray } from "drizzle-orm";
+import { eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import { db, type DbClient } from "../db/client.js";
 import { dishes, restaurants } from "../db/schema.js";
 import type { Dish, Restaurant } from "./catalog.types.js";
@@ -24,6 +24,13 @@ export async function findDish(id: string, client: DbClient = db): Promise<Dish 
 
 export function findDishesByRestaurant(restaurantId: string): Promise<Dish[]> {
   return db.select().from(dishes).where(eq(dishes.restaurantId, restaurantId)).orderBy(dishes.id);
+}
+
+/** "Masala Dosa (Large)" and "Masala Dosa (Combo)" are both "Masala Dosa". */
+export async function findDishNames(): Promise<string[]> {
+  const name = sql<string>`regexp_replace(${dishes.name}, ' \\((Combo|Large|Regular|Special)\\)$', '')`;
+  const rows = await db.selectDistinct({ name }).from(dishes).orderBy(name);
+  return rows.map((row) => row.name);
 }
 
 export function findDishesByIds(ids: string[], client: DbClient = db): Promise<Dish[]> {

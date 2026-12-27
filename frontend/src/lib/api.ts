@@ -8,11 +8,16 @@ export class ApiError extends Error {
 }
 
 /** Calls the backend through /api. Throws an Error with a message fit for the user. */
-export async function api<T>(path: string, options: { method?: string; body?: object } = {}): Promise<T> {
+export async function api<T>(
+  path: string,
+  options: { method?: string; body?: object | Blob; signal?: AbortSignal } = {},
+): Promise<T> {
+  const isFile = options.body instanceof Blob; // It brings its own content type.
   const response = await fetch(`/api${path}`, {
     method: options.method ?? "GET",
-    headers: options.body && { "Content-Type": "application/json" },
-    body: options.body && JSON.stringify(options.body),
+    headers: options.body && !isFile ? { "Content-Type": "application/json" } : undefined,
+    body: isFile ? (options.body as Blob) : options.body && JSON.stringify(options.body),
+    signal: options.signal,
   });
   if (response.status === 204) return undefined as T;
   const data = await response.json().catch(() => null);

@@ -9,7 +9,7 @@ import { createServer } from "node:http";
  * A few plain sentences are also understood, for the browser smoke test.
  */
 const PLAIN: [RegExp, string][] = [
-  [/^yes/i, 'place_order {"confirmation_id":"made-up-by-the-model"}'],
+  [/^(yes|haan)/i, 'place_order {"confirmation_id":"made-up-by-the-model"}'],
   [/spicy/i, 'search_restaurants {"min_spice":4}\nadd_to_cart {"dish_id":"DISH"}\npreview_order {}'],
   [/office party/i, 'search_restaurants {"max_price":300}\nadd_to_cart {"dish_id":"DISH","quantity":30}\npreview_order {}'],
   [/order preview$/i, 'preview_order {}'],

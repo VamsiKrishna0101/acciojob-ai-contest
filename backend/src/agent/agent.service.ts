@@ -38,7 +38,7 @@ export async function getSuggestions(userId: string, now = new Date()): Promise<
 }
 
 /** Answers one message. Returns a stream of text and tool calls for the web app. */
-export async function chat(userId: string, token: string, { conversationId, message }: ChatInput) {
+export async function chat(userId: string, token: string, { conversationId, message, voice }: ChatInput) {
   if (!(await agentRepository.ownsConversation(userId, conversationId))) {
     throw new AppError(404, "CONVERSATION_NOT_FOUND", "Conversation not found.");
   }
@@ -65,7 +65,7 @@ export async function chat(userId: string, token: string, { conversationId, mess
   const { tools, close } = await connectTools(token, createGate(history, message, cart.maxTotal));
   const result = streamText({
     model,
-    instructions: buildPrompt({ profile, cart, favourites, language, cuisines }),
+    instructions: buildPrompt({ profile, cart, favourites, language, cuisines, voice }),
     messages: await convertToModelMessages(messages, { tools, ignoreIncompleteToolCalls: true }),
     tools,
     stopWhen: isStepCount(MAX_STEPS),

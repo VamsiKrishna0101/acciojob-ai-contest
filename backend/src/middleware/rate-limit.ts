@@ -24,5 +24,8 @@ export const evalTokenLimit = limiter(1, 120);
 /** Group links work without an account. Counted per link. */
 export const guestLimit = limiter(1, 240, { keyGenerator: (req) => String(req.params.code) });
 
+/** Speech costs money too. A turn is one to listen and one to speak. Counted per user. */
+export const voiceLimit = limiter(1, 40, { keyGenerator: (req) => req.userId! });
+
 /** Each message costs LLM tokens. Counted per user, so it must run after requireUser. */
 export const chatLimit = limiter(1, 20, { keyGenerator: (req) => req.userId! });

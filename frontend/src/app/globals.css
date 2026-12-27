@@ -33,7 +33,7 @@
   --animate-bump: bump 260ms ease-out;
   --animate-sheet: sheet 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-serve: serve 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  --animate-listening: listening 1.2s ease-in-out infinite;
+  --animate-wave: wave 900ms ease-in-out infinite;
 
   @keyframes bump {
     40% {
@@ -53,9 +53,12 @@
       opacity: 0;
     }
   }
-  @keyframes listening {
-    50% {
-      box-shadow: 0 0 0 8px rgb(196 32 15 / 0.2);
+  @keyframes wave {
+    30% {
+      transform: translateY(-0.75rem);
+    }
+    60% {
+      transform: none;
     }
   }
 }

@@ -74,6 +74,8 @@ export async function getCuisines(userId: string): Promise<string[]> {
   return [...new Set(restaurants.map(({ cuisine }) => cuisine))].sort();
 }
 
+export const getDishNames = catalogRepository.findDishNames;
+
 export async function getMenu(userId: string, restaurantId: string): Promise<Menu> {
   const [profile, restaurant, dishes] = await Promise.all([
     getProfile(userId),

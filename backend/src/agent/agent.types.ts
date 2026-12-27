@@ -5,6 +5,8 @@ import type { ReplyLanguage } from "./agent.language.js";
 export const chatSchema = z.object({
   conversationId: z.uuid(),
   message: z.string().trim().min(1).max(1000),
+  /** The user is talking, and will hear the reply. */
+  voice: z.boolean().default(false),
 });
 export type ChatInput = z.output<typeof chatSchema>;
 

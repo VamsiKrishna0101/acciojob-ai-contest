@@ -28,7 +28,7 @@ function start(command, args, options) {
   return child;
 }
 
-/** Runs a command to its end. Its output is shown only when it fails. */
+/** Runs a command to its end and returns its output. */
 function run(command, args, options) {
   return new Promise((resolve, reject) => {
     const child = start(command, args, { ...options, stdio: ["ignore", "pipe", "pipe"] });
@@ -36,7 +36,7 @@ function run(command, args, options) {
     child.stdout.on("data", (text) => (output += text));
     child.stderr.on("data", (text) => (output += text));
     child.on("error", reject);
-    child.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`${args.join(" ")} failed:\n${output}`))));
+    child.on("exit", (code) => (code === 0 ? resolve(output.trim()) : reject(new Error(`${args.join(" ")} failed:\n${output}`))));
   });
 }
 
@@ -75,13 +75,15 @@ function readSettings() {
   const files = [ROOT, BACKEND]
     .flatMap((folder) => [join(folder, ".env"), join(folder, ".env.txt")])
     .filter(existsSync);
-  const saved = files.map((file) => parseEnv(readText(file)));
-  const find = (name) => saved.map((values) => values[name]?.trim()).find(Boolean);
-  const { LLM_API_KEY, GEMINI_API_KEY } = process.env;
+  // Small or capital letters: both work.
+  const saved = files.flatMap((file) => Object.entries(parseEnv(readText(file))));
+  const find = (name) => saved.find(([key, value]) => key.toUpperCase() === name && value.trim())?.[1].trim();
+  const { LLM_API_KEY, GEMINI_API_KEY, SARVAM_API_KEY } = process.env;
   return {
     // Only a file can name another database. One from another project in your terminal is never touched.
     DATABASE_URL: find("DATABASE_URL"),
     LLM_API_KEY: find("LLM_API_KEY") || find("GEMINI_API_KEY") || LLM_API_KEY || GEMINI_API_KEY || "",
+    SARVAM_API_KEY: find("SARVAM_API_KEY") || SARVAM_API_KEY || "",
   };
 }
 
@@ -168,11 +170,9 @@ try {
     ]),
   );
 
+  const backend = { cwd: BACKEND, env: { ...settings, DATABASE_URL, PORT: String(API_PORT) } };
   const servers = [
-    start(process.execPath, ["--import", "tsx", "src/server.ts"], {
-      cwd: BACKEND,
-      env: { DATABASE_URL, PORT: String(API_PORT), LLM_API_KEY: settings.LLM_API_KEY },
-    }),
+    start(process.execPath, ["--import", "tsx", "src/server.ts"], backend),
     start(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(WEB_PORT)], {
       cwd: FRONTEND,
       env: { BACKEND_URL: `http://localhost:${API_PORT}`, ALLOW_HTTP_COOKIES: "1" },
@@ -193,8 +193,10 @@ try {
     console.log(`\nThe chat is off, because there is no Gemini key. Add this line to ${ENV_FILE} and start again:`);
     console.log("GEMINI_API_KEY=your-key   (free at https://aistudio.google.com/apikey)\n");
   }
-  console.log("Press Ctrl+C to stop.\n");
   if (process.stdin.isTTY) openBrowser(`http://localhost:${WEB_PORT}`);
+  // The app also works without this voice, so a failure is only told.
+  console.log(await node(["--import", "tsx", "src/voice/check.ts"], backend).catch((error) => error.message));
+  console.log("Press Ctrl+C to stop.\n");
 } catch (error) {
   console.error(`\n${error.message}`);
   await stop(1);

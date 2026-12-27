@@ -20,10 +20,10 @@ async function forward(request: Request, { params }: { params: Promise<{ path: s
     response = await fetch(`${BACKEND_URL}/api/${path}${new URL(request.url).search}`, {
       method: request.method,
       headers: {
-        "Content-Type": "application/json",
+        "Content-Type": request.headers.get("content-type") ?? "application/json",
         ...(token && !SIGN_IN_PATHS.includes(path) && { Authorization: `Bearer ${token}` }),
       },
-      body: hasBody ? await request.text() : undefined,
+      body: hasBody ? await request.arrayBuffer() : undefined,
       cache: "no-store",
       signal: request.signal,
     });

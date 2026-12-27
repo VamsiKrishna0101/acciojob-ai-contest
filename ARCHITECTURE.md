@@ -23,6 +23,7 @@ flowchart LR
   Proxy --> REST
   Proxy --> Agent
   Agent --> LLM["LLM<br/>(any OpenAI-compatible API)"]
+  REST --> Voice["voice"] --> Sarvam["Sarvam<br/>speech to text, text to speech"]
   Services --> DB[("Postgres")]
   Sim --> DB
 ```
@@ -43,6 +44,7 @@ Each backend feature is one folder in `backend/src`, and a request always goes
 | `cart`, `orders` | Cart, preview, placing, cancelling, and the simulator that moves orders along |
 | `mcp` | The 8 tools with typed inputs and outputs. A thin layer over the services |
 | `agent` | Genie: prompt, model, gate, limits and language from the user's words, tool connection, saved conversations, suggestions |
+| `voice` | Speech to text and text to speech with Sarvam. Knows nothing about orders |
 | `group` | Shared links, so friends can add dishes |
 | `events` | Server-Sent Events: tells open pages that a cart or an order changed |
 
@@ -74,6 +76,25 @@ also puts in the real id itself, so the model's own value is ignored, and one ye
 
 **What this can't do.** With somebody else's assistant, our server sees only tool calls. It can force preview, then
 order, with a valid id. It can't prove that a person said yes; that is up to the client.
+
+## How talking works
+
+Voice is a layer around the chat, not a second agent:
+
+1. **Listen.** The browser records until the user pauses for about a second (`frontend/src/lib/voice/microphone.ts`). It
+   compares the sound with the noise in the room, so a fan does not keep it waiting. The recording goes to the backend,
+   which has the Sarvam key.
+2. **Write it like a person types.** Hindi arrives in Latin letters ("kuch teekha chahiye"). That is how people write it
+   in a chat, so everything that reads typed text also works for speech: limits ("teen sau ke andar"), allergens, the
+   reply language, and the yes.
+3. **Ask Genie.** The words are sent as a normal chat message. The only difference is one line in the prompt: keep it to
+   one or two sentences, because the user hears it.
+4. **Speak.** The reply is cleaned for the ear: ₹272 becomes "272 rupaye", lists become sentences, and a long reply keeps
+   its question at the end. Hinglish is first written in Devanagari, which Sarvam pronounces best.
+5. **Listen again**, until the user taps Stop or says nothing.
+
+A misheard word can't order anything by accident. The user sees and hears the preview first, and only a clear yes right
+after it counts.
 
 ## How Genie decides whether to ask or act
 
@@ -181,5 +202,6 @@ All three have the same lesson: what must be true every time belongs in code. Th
 | A small, fast model | An order needs 4 or 5 model calls, so speed and cost add up. The rules in code make up for a weaker model | It sometimes picks less interesting dishes |
 | Live updates in memory | No extra service to run | Works with **one** backend instance. For more, use Postgres `LISTEN/NOTIFY` or Redis in `events.ts` |
 | The web app passes API calls through its own server | The login token stays in an `httpOnly` cookie, where scripts can't read it, and no CORS is needed | One extra hop, and an open page keeps a connection open there |
-| Voice uses the browser's own speech engines | No key and no cost | Speech input needs a browser that supports it, such as Chrome |
+| Voice in steps (speech to text, then the chat, then text to speech) instead of one speech-to-speech model | Every spoken order goes through the same gate as a typed one, and the chat shows what was heard | An extra step before and after each answer, so it is a little slower |
+| Sarvam for speech, with the browser's own engines as a spare | It is made for Indian languages and mixed Hindi and English | A second key and a second bill |
 | Delivery time and orders are simulated | There are no real restaurants | Not real logistics |

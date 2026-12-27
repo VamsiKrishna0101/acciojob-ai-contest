@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * Starts everything it needs: a scripted LLM, the backend and this web app.
+ * Starts everything it needs: a scripted LLM, a stand-in for Sarvam, the backend and this web app.
  * Needs a migrated and seeded database in TEST_DATABASE_URL, and `npm run build`.
  */
 const DATABASE_URL = process.env.TEST_DATABASE_URL ?? "postgres://postgres:postgres@localhost:5432/twiggy_test";
@@ -31,6 +31,12 @@ export default defineConfig({
       env: { ...env, FAKE_LLM_PORT: "4110" },
     },
     {
+      command: "npm run fake-sarvam",
+      cwd: "../backend",
+      url: "http://127.0.0.1:4120",
+      env: { ...env, FAKE_SARVAM_PORT: "4120" },
+    },
+    {
       command: "npx tsx src/server.ts",
       cwd: "../backend",
       url: "http://127.0.0.1:4100/health",
@@ -41,6 +47,8 @@ export default defineConfig({
         LLM_API_KEY: "fake",
         LLM_BASE_URL: "http://127.0.0.1:4110",
         LLM_MODELS: "fake-model",
+        SARVAM_API_KEY: "fake",
+        SARVAM_BASE_URL: "http://127.0.0.1:4120",
         ORDER_STEP_SECONDS: "2",
       },
     },
