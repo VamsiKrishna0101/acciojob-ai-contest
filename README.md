@@ -48,7 +48,8 @@ you pause, or tap *Ask Genie*, the food and the answer come in the chat, and Gen
 
 ![Genie listens again. The bill is on the right, and the hint says: Say "haan, kar do" to order it](docs/voice.jpg)
 
-Then Genie listens again, now below the chat, so the bill stays in view. One tap is enough for a whole order. Yellow is
+Then Genie listens again, now below the chat, so the dishes and the bill stay in view. Say "pehla wala" or the name of a
+dish to choose it. One tap is enough for a whole order. Yellow is
 your turn, black is Genie's. *Answer* interrupts it, *Stop* or a silence ends the conversation.
 
 - **A microphone that doesn't work says why:** blocked, muted, in use by another app, or not found. You can try again or
@@ -96,7 +97,7 @@ runs we did, not only the best one:
   - *Intent 34, "a dessert under 150":* Genie said that nothing matches, which is true, but in words that the judge does
     not know. It stays a failure, because Genie could also have said that the cheapest safe dish there costs ₹184.
 
-[What failed and what changed](ARCHITECTURE.md#three-failures-and-what-changed) · every intent:
+[What failed and what changed](ARCHITECTURE.md#four-failures-and-what-changed) · every intent:
 [run 1](backend/evals/results/first-run.md), [run 2](backend/evals/results/second-run.md),
 [run 3](backend/evals/results/third-run.md), [run 4](backend/evals/results/fourth-run.md),
 [run 5](backend/evals/results/latest.md)
@@ -224,7 +225,7 @@ working after 10 minutes or when anything in the order changes.
 | Command | What it checks |
 |---|---|
 | `npm test` in `backend` | 149 tests: guardrails, API, voice, MCP with two client versions, and the agent with a scripted LLM that obeys attackers. Set `TEST_DATABASE_URL` to a separate, throwaway Postgres, or the integration tests are skipped |
-| `npm test` in `frontend` | 24 test runs, 21 on a laptop and 3 on a phone: a full order, an order by voice with a recording as the microphone, a blocked microphone, weak and noisy microphones, two confirmations, spending limit, group order, browsing, cancelling, login. Needs `npm run build` and a migrated, seeded `TEST_DATABASE_URL` |
+| `npm test` in `frontend` | 27 test runs, 24 on a laptop and 3 on a phone: a full order, the dishes Genie names for all 3,000 in the dataset, an order by voice with a recording as the microphone, a blocked microphone, weak and noisy microphones, two confirmations, spending limit, group order, browsing, cancelling, login. Needs `npm run build` and a migrated, seeded `TEST_DATABASE_URL` |
 | `npm run voice:check` in `backend` | The voice with the real Sarvam: it says a sentence and listens to itself. Costs a few paise |
 | `npm run evals` in `backend` | The 40 sample intents with the real LLM. Needs the backend running. Takes about 30 minutes, to stay within Gemini's free 15 requests a minute; with a paid key, set `EVAL_REQUESTS_PER_MINUTE=300`. Add `-- --only 1,5` for a few |
 

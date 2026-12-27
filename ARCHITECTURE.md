@@ -178,7 +178,7 @@ that is how the Connect apps page knows that it worked.
 (no second LLM), so a run can be repeated. The judge reads the original dataset and shares no code with the
 guardrails, so a bug in them can't hide itself. An intent that can't run counts as failed.
 
-### Three failures, and what changed
+### Four failures, and what changed
 
 **The model raised the user's limit (a real safety hole).** Intent 34 is *"a dessert under 150"* in Hyderabad. The
 server refused a ₹272 dish because of the limit. The model then sent `max_total: 300` by itself, got the dish into the
@@ -208,7 +208,15 @@ it did not check the language yet. Judged fairly, that run is 32 of 40.
 - *Fix:* `agent.language.ts` finds the language from the user's own words, and the prompt gets it as a fact.
 - *Also changed:* the judge now fails any answer in the wrong language.
 
-All three have the same lesson: what must be true every time belongs in code. The prompt is for tone and taste.
+**"Make it two" of nothing.** When Genie learned to show dishes first, we played the 13 different texts before the full
+run. With an empty cart, *"make it two"* got *"Please pick a dish first"*: true, but the user is stuck. The rule to ask
+was at the top of the prompt, and the model followed the sentence about "make it two" further down.
+
+- *Fix:* that sentence now also says what to do if there is nothing to double: ask, with 2 or 3 cuisines to choose from.
+- *Also changed:* if nothing matches, Genie says why in its own words and shows 2 or 3 dishes to tap, not only one.
+
+The first three have the same lesson: what must be true every time belongs in code. The prompt is for tone and taste, and
+the last one was only about that.
 
 ## Choices and their price
 

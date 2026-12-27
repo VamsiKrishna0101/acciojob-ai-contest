@@ -59,5 +59,7 @@ export function quickAnswers(message: ChatMessage | undefined): string[] {
   }
   // A question like "South Indian or Chinese?" is answered with one of the two.
   const isQuestion = calls.length === 0 || search?.output?.no_match;
-  return isQuestion ? [...new Set(textOf(message).match(CUISINES))] : [];
+  // The cuisine that the city does not have is also named, but it is no answer.
+  const named = [...new Set(textOf(message).match(CUISINES))].filter((cuisine) => cuisine !== search?.input.cuisine);
+  return isQuestion ? named : [];
 }

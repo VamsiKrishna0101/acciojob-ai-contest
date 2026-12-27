@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { namedDishes, type BoardDish } from "../src/lib/dishes";
 import { readOffers } from "../src/lib/offers";
+import { quickAnswers } from "../src/lib/quickAnswers";
 import type { ChatMessage } from "../src/lib/types";
 
 // No browser here: these check how the app finds the dishes in what Genie writes.
@@ -63,4 +64,17 @@ test("a list of dishes becomes rows with Genie's reasons", () => {
   // Spoken answers have no list. The words stay as they are.
   const spoken = "Mysore Masala Dosa hai ₹272 mein, ya Schezwan Fried Rice ₹286 mein. Kaunsa loge?";
   expect(reply(spoken)).toMatchObject({ before: spoken, offers: [["D2"], ["D3"]] });
+});
+
+test("a cuisine that the city does not have is not a quick answer", () => {
+  const search = {
+    type: "dynamic-tool",
+    toolName: "search_restaurants",
+    state: "output-available",
+    input: { cuisine: "Chinese" },
+    output: { restaurants: [], no_match: { reason: "There is no Chinese kitchen in Hyderabad.", alternatives: [] } },
+  };
+  const text = "There is no Chinese kitchen here. Would you like South Indian or Healthy food?";
+  const message = { id: "1", role: "assistant", parts: [search, { type: "text", text }] } as unknown as ChatMessage;
+  expect(quickAnswers(message)).toEqual(["South Indian", "Healthy"]);
 });
