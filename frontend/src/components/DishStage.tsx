@@ -1,7 +1,7 @@
 import { Check, Plus } from "lucide-react";
 import { useState } from "react";
 import { rupees } from "@/lib/api";
-import type { BoardDish } from "@/lib/board";
+import type { BoardDish } from "@/lib/dishes";
 import { shortName, splitSize } from "@/lib/dishes";
 import { DishCutout } from "./DishPhoto";
 import { Showpiece, Stage } from "./Stage";

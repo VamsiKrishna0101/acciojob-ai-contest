@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createGate, isYes } from "../src/agent/agent.gate.js";
+import { createGate, isYes, letsGenieChoose } from "../src/agent/agent.gate.js";
 import { replyLanguage } from "../src/agent/agent.language.js";
 import { findAllergens, findMaxTotal } from "../src/agent/agent.limits.js";
 import { buildSuggestions, currentMeal, listIdeas } from "../src/agent/agent.suggestions.js";
@@ -59,6 +59,42 @@ describe("placing an order", () => {
   ])("does not treat %j as yes", (text) => expect(isYes(text)).toBe(false));
 });
 
+describe("adding a dish", () => {
+  const found = { restaurants: [{ name: "Sweet Corner 85", dishes: [{ id: "D1", name: "Masala Dosa (Large)" }] }] };
+  const add = { dish_id: "D1", quantity: 1, mode: "add" };
+
+  it("needs a dish that the user saw in an earlier reply", () => {
+    // Found in this very reply: the user has not seen it yet.
+    expect(createGate([], "something spicy")("add_to_cart", add, [found])).toMatchObject({
+      blocked: { code: "USER_HAS_NOT_CHOSEN" },
+    });
+    const shown = [user("something spicy"), assistant("search_restaurants", found)];
+    expect(createGate(shown, "the first one")("add_to_cart", add)).toHaveProperty("input");
+    expect(createGate(shown, "the first one")("add_to_cart", { ...add, dish_id: "D2" })).toHaveProperty("blocked");
+  });
+
+  it("or one they had before, named with its restaurant, or left to Genie", () => {
+    expect(createGate([], "my usual", { dishIds: ["D1"] })("add_to_cart", add)).toHaveProperty("input");
+    const named = (text: string) => createGate([], text)("add_to_cart", add, [found]);
+    expect(named("a masala dosa from sweet corner 85")).toHaveProperty("input");
+    expect(named("a masala dosa")).toHaveProperty("blocked");
+    expect(named("surprise me")).toHaveProperty("input");
+  });
+
+  it("but anything can be removed", () => {
+    expect(createGate([], "clear it")("add_to_cart", { ...add, mode: "set", quantity: 0 })).toHaveProperty("input");
+  });
+
+  it.each(["surprise me", "you choose", "whatever they recommend", "anything is fine", "kuch bhi", "aap hi choose karo", "tumhari pasand", "कुछ भी"])(
+    "takes %j as: Genie chooses",
+    (text) => expect(letsGenieChoose(text)).toBe(true),
+  );
+  it.each(["something spicy", "order something under 300", "kuch teekha dikhao", "don't choose for me", "what can you recommend?"])(
+    "but not %j",
+    (text) => expect(letsGenieChoose(text)).toBe(false),
+  );
+});
+
 it("cancels only when the user asks", () => {
   const cancel = (text: string) => createGate([], text)("cancel_order", { order_id: "1" });
   expect(cancel("please cancel my order")).toHaveProperty("input");
@@ -93,7 +129,7 @@ describe("limits read from the user's words", () => {
   ])("%j → %j", (text, expected) => expect(findMaxTotal(text)).toBe(expected));
 
   it("adds them to tool calls when the model forgets", () => {
-    const check = createGate([user("I can't eat peanuts")], "something under 300");
+    const check = createGate([user("I can't eat peanuts")], "you choose something under 300");
     expect(check("add_to_cart", { dish_id: "D1" })).toEqual({
       input: { dish_id: "D1", avoid_allergens: ["peanut"], max_total: 300 },
     });
@@ -106,7 +142,7 @@ describe("limits read from the user's words", () => {
     });
     /** The limit that reaches the server when the model asks for `max_total`. */
     const limit = (history: ChatMessage[], text: string, max_total?: number | null, cartLimit?: number) =>
-      (createGate(history, text, cartLimit)("add_to_cart", { max_total }) as any).input.max_total;
+      (createGate(history, text, { cartLimit, dishIds: ["D1"] })("add_to_cart", { dish_id: "D1", max_total }) as any).input.max_total;
 
     it("not in the same message, later, or for a limit saved on the cart", () => {
       expect(limit([], "under 300", null)).toBe(300);
@@ -128,7 +164,7 @@ describe("limits read from the user's words", () => {
 
   it("stops repeating a limit once the cart has it", () => {
     const history = [user("under 300"), assistant("add_to_cart", { total: 200 })];
-    expect(createGate(history, "one more")("add_to_cart", { dish_id: "D1" })).toEqual({ input: { dish_id: "D1" } });
+    expect(createGate(history, "one more", { dishIds: ["D1"] })("add_to_cart", { dish_id: "D1" })).toEqual({ input: { dish_id: "D1" } });
   });
 });
 
@@ -146,7 +182,7 @@ it("answers in the language the user writes", () => {
   expect(replyLanguage(["kuch teekha chahiye", "yes"])).toBe("hinglish");
   expect(replyLanguage(["kuch teekha chahiye", "actually show me some pizza please"])).toBe("english");
   expect(replyLanguage(["मुझे कुछ तीखा चाहिए", "ok"])).toBe("hindi");
-  expect(replyLanguage(["எனக்கு தோசை வேண்டும்"])).toBe("other");
+  expect(replyLanguage(["எனக்கு தோசை வேண்டும்", "I’ll take the Masala Dosa from Sweet Corner 85"])).toBe("other");
 });
 
 describe("weather suggestions", () => {

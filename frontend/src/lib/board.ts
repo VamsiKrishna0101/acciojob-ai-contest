@@ -1,6 +1,14 @@
 import { toYou, rupees } from "./api";
-import { distinctDishes } from "./dishes";
-import { pendingPreview, toolCallsOf, type ChatMessage, type Preview, type ToolCall, type VegType } from "./types";
+import { dishesOf, distinctDishes, kitchensOf, namedDishes, type BoardDish } from "./dishes";
+import {
+  pendingPreview,
+  textOf,
+  toolCallsOf,
+  type ChatMessage,
+  type Preview,
+  type ToolCall,
+  type VegType,
+} from "./types";
 
 /** What the food side of the chat shows. It follows from the conversation, so a reload shows the same. */
 export type Board = (
@@ -16,16 +24,8 @@ export interface DishBoard {
   note?: string;
   dishes: BoardDish[];
   loading?: boolean;
-}
-
-export interface BoardDish {
-  id: string;
-  name: string;
-  price: number;
-  vegType: VegType;
-  rating: number;
-  etaMinutes: number | null;
-  restaurantName: string;
+  /** Genie lists them in the chat, where the user can choose one. */
+  isListed?: boolean;
 }
 
 /** One large dish, four beside it, and one more row if no dish has to be repeated for it. */
@@ -42,64 +42,52 @@ export function boardOf(messages: ChatMessage[], busy: boolean): Board {
     if (preview) return { kind: "check", preview, after: message.id };
     const live = busy && message === last;
     for (const call of toolCallsOf(message).toReversed()) {
-      const board = boardOfCall(call, live);
+      const board = boardOfCall(call, live, textOf(message));
       if (board) return { ...board, after: message.id };
     }
   }
   return { kind: "start" };
 }
 
-function boardOfCall({ name, input, output, running }: ToolCall, live: boolean): Board | null {
+function boardOfCall({ name, input, output, running }: ToolCall, live: boolean, text: string): Board | null {
   if (name === "search_restaurants" && running && live) {
     return { kind: "dishes", title: searchTitle(input), dishes: [], loading: true };
   }
-  if (!output || output.error) return null;
-  if (output.order_id) return { kind: "order", orderId: output.order_id };
-  if (name === "get_menu") {
-    const suitable = output.dishes.filter((dish: any) => dish.suitable);
-    return {
-      kind: "dishes",
-      title: output.restaurant.name,
-      dishes: pickDishes([{ ...output.restaurant, dishes: suitable }]),
-    };
-  }
-  if (name === "search_restaurants") {
-    const { restaurants, no_match } = output;
-    return no_match
-      ? {
-          kind: "dishes",
-          title: "The closest I found",
-          note: toYou(no_match.reason),
-          dishes: pickDishes(no_match.alternatives),
-        }
-      : { kind: "dishes", title: searchTitle(input), dishes: pickDishes(restaurants, input.sort_by) };
-  }
-  return null;
+  if (output?.order_id) return { kind: "order", orderId: output.order_id };
+  const kitchens = kitchensOf(name, output);
+  if (!kitchens) return null;
+
+  const offered = namedDishes(text, kitchens.flatMap(dishesOf));
+  return {
+    kind: "dishes",
+    title: name === "get_menu" ? output.restaurant.name : output.no_match ? "The closest I found" : searchTitle(input),
+    note: output.no_match && toYou(output.no_match.reason),
+    dishes: pickDishes(kitchens, { offered, sortBy: input.sort_by }),
+    // The dishes appear together with Genie's words about them, so they don't change places.
+    loading: live && offered.length === 0,
+    isListed: offered.length > 0,
+  };
 }
 
 /**
- * The best dish of each restaurant, then the second best of each, and so on. The same dish
- * from two kitchens comes last. Takes results of the API and of the MCP server.
+ * First what Genie offers. Then the best dish of each restaurant, the second best of each, and so on.
+ * The same dish from two kitchens comes last.
  */
-export function pickDishes(restaurants: any[], sortBy?: string): BoardDish[] {
-  const menus = restaurants.map(({ name, dishes }) =>
-    distinctDishes<any>(dishes).map((dish): BoardDish => ({
-      id: dish.id,
-      name: dish.name,
-      price: dish.price,
-      rating: dish.rating,
-      vegType: dish.vegType ?? dish.veg_type,
-      etaMinutes: dish.etaMinutes ?? dish.eta_minutes,
-      restaurantName: name,
-    })),
-  );
+export function pickDishes(
+  kitchens: any[],
+  { offered = [], sortBy }: { offered?: BoardDish[]; sortBy?: string } = {},
+): BoardDish[] {
+  const menus = kitchens.map((kitchen) => distinctDishes(dishesOf(kitchen)));
   const rounds = Math.max(0, ...menus.map((menu) => menu.length));
   const inTurn = Array.from({ length: rounds }, (_, round) => menus.flatMap((menu) => menu[round] ?? [])).flat();
-  const distinct = distinctDishes(inTurn);
-  const picked = [...new Set([...distinct, ...inTurn])].slice(0, clamp(distinct.length, MIN_DISHES, MAX_DISHES));
-  if (sortBy === "price") return picked.sort((a, b) => a.price - b.price);
-  if (sortBy === "eta") return picked.sort((a, b) => (a.etaMinutes ?? 0) - (b.etaMinutes ?? 0));
-  return picked;
+  const others = inTurn.filter(({ id }) => !offered.some((dish) => dish.id === id));
+  const distinct = distinctDishes([...offered, ...others]);
+  const picked = [...new Set([...offered, ...distinct, ...others])]
+    .slice(0, clamp(distinct.length, MIN_DISHES, MAX_DISHES))
+    .slice(offered.length);
+  if (sortBy === "price") picked.sort((a, b) => a.price - b.price);
+  if (sortBy === "eta") picked.sort((a, b) => (a.etaMinutes ?? 0) - (b.etaMinutes ?? 0));
+  return [...offered, ...picked];
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);

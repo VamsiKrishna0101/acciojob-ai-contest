@@ -76,6 +76,6 @@ export function startFakeSarvam(port = 0): Promise<FakeSarvam> {
 // Run directly for the browser smoke test: npm run fake-sarvam
 if (process.argv[1]?.endsWith("fake-sarvam.ts")) {
   const fake = await startFakeSarvam(Number(process.env.FAKE_SARVAM_PORT ?? 4020));
-  fake.script = [{ transcript: "Kuch spicy chahiye." }, { transcript: "Haan, kar do." }];
+  fake.script = [{ transcript: "Kuch spicy chahiye." }, { transcript: "Pehla wala." }, { transcript: "Haan, kar do." }];
   console.log(`Fake Sarvam listening on ${fake.url}`);
 }

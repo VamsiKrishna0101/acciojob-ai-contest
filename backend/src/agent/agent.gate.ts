@@ -8,8 +8,14 @@ import type { ChatMessage } from "./agent.types.js";
 type ToolInput = Record<string, unknown>;
 type Decision = { input: ToolInput } | { blocked: { code: string; message: string } };
 
-/** `cartLimit` is the limit already saved on the user's cart, if any. */
-export function createGate(history: readonly ChatMessage[], userText: string, cartLimit: number | null = null) {
+interface Known {
+  /** The limit already saved on the user's cart, if any. */
+  cartLimit?: number | null;
+  /** Dishes the user chose before: what is in the cart, and what they usually order. */
+  dishIds?: readonly string[];
+}
+
+export function createGate(history: readonly ChatMessage[], userText: string, { cartLimit, dishIds = [] }: Known = {}) {
   const confirmationId = findShownConfirmation(history);
   const saidYes = isYes(userText);
   const allergens = [...new Set([...history.flatMap(findAllergensIn), ...findAllergens(userText)])];
@@ -18,7 +24,8 @@ export function createGate(history: readonly ChatMessage[], userText: string, ca
   const agreedTotal = agrees(userText) ? findRefusedTotal(history) : undefined;
   let orderAttempted = false;
 
-  return function check(tool: string, input: ToolInput): Decision {
+  /** `results` is what the tools returned so far in this reply. The user has not seen that yet. */
+  return function check(tool: string, input: ToolInput, results: readonly unknown[] = []): Decision {
     // One yes is worth one attempt. Without this, the model answers "confirm again"
     // itself, or makes a new preview, which would restart the two confirmations.
     if (orderAttempted && (tool === "place_order" || tool === "preview_order")) {
@@ -54,6 +61,22 @@ export function createGate(history: readonly ChatMessage[], userText: string, ca
         return { input: withAllergens(input, "exclude_allergens", allergens) };
 
       case "add_to_cart": {
+        const dishId = String(input.dish_id);
+        const isRemoval = input.mode === "set" && input.quantity === 0;
+        const isChosen =
+          dishIds.includes(dishId) ||
+          history.some((message) => message.role === "assistant" && mentions(toolResults(message), dishId)) ||
+          letsGenieChoose(userText) ||
+          namesDish(userText, dishId, results);
+        if (!isRemoval && !isChosen) {
+          return {
+            blocked: {
+              code: "USER_HAS_NOT_CHOSEN",
+              message:
+                "Not added. The user has not chosen this dish yet. Call no more tools: offer up to 3 dishes from the search result with their prices, and ask which one they want.",
+            },
+          };
+        }
         const next = withAllergens(input, "avoid_allergens", allergens);
         const maxTotal = chooseMaxTotal(input.max_total as number | null | undefined, limitNow, limitBefore, agreedTotal);
         return { input: maxTotal === undefined ? next : { ...next, max_total: maxTotal } };
@@ -104,6 +127,28 @@ function chooseMaxTotal(fromModel: number | null | undefined, now?: number, befo
   if (now === undefined && before === undefined) return fromModel;
   const highest = now ?? Math.max(before!, agreedTotal);
   return Math.min(fromModel ?? highest, highest);
+}
+
+const mentions = (results: unknown, dishId: string) => JSON.stringify(results).includes(`"${dishId}"`);
+
+/** "Surprise me", "kuch bhi": the user leaves the choice to Genie. */
+export function letsGenieChoose(text: string): boolean {
+  return (
+    /\b(surprise me|(you|u) (can )?(choose|pick|decide)|your (choice|pick)|up to you|(choose|pick|decide) for me|whatever|anything (is fine|works|will do)|kuch bhi|(tum|aap|tu) (hi |khud )?(choose|pick|decide|chun)|(tumhari|aapki|apni) (pasand|choice|marzi))\b|कुछ भी|(तुम|आप) (ही |खुद )?चुन|(तुम्हारी|आपकी|अपनी) पसंद/iu.test(text) &&
+    !/\b(don'?t|do not|never|mat)\b|मत/iu.test(text)
+  );
+}
+
+/** "Masala Dosa from Sweet Corner 85" leaves nothing to choose, even if it was not on the screen before. */
+function namesDish(text: string, dishId: string, results: readonly unknown[]): boolean {
+  const said = text.toLowerCase();
+  const isSaid = (name: string) => said.includes(name.replace(/ \(\w+\)$/, "").toLowerCase());
+  return (results as any[]).some((result) => {
+    const kitchens = result?.dishes ? [{ ...result.restaurant, dishes: result.dishes }] : (result?.restaurants ?? []);
+    return kitchens.some(
+      ({ name, dishes }: any) => isSaid(name) && dishes.some((dish: any) => dish.id === dishId && isSaid(dish.name)),
+    );
+  });
 }
 
 /** Looser than isYes, because going over a limit still doesn't order anything. */

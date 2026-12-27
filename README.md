@@ -15,6 +15,9 @@ The project has three parts: a food ordering **backend**, an **MCP server** that
 - **Chat on the left, food on the right.** The right side always shows what the chat is about. First the dishes: one
   large on its own colour, the others one tap away. Then the bill to confirm, then the order on its way.
   On a phone it is one conversation: the dishes, the bill and the order are inside the chat, where Genie talks about them.
+- **Genie shows, you choose.** Ask for "something spicy" and Genie suggests 2 or 3 dishes, each with a reason that fits
+  you: your budget, the fastest, or what you ordered before. Tap one or say "the second one", and the bill is there. In
+  a hurry? Say "surprise me".
 - **Visible steps.** Replies stream in, and every tool call is a readable line you can open.
 - **Browse too.** Every open restaurant and menu that fits you, with search and filters. A dish that is left out says
   why. The cart stays at the bottom of every page, and Genie takes over whenever you want.
@@ -220,7 +223,7 @@ working after 10 minutes or when anything in the order changes.
 
 | Command | What it checks |
 |---|---|
-| `npm test` in `backend` | 132 tests: guardrails, API, voice, MCP with two client versions, and the agent with a scripted LLM that obeys attackers. Set `TEST_DATABASE_URL` to a separate, throwaway Postgres, or the integration tests are skipped |
+| `npm test` in `backend` | 149 tests: guardrails, API, voice, MCP with two client versions, and the agent with a scripted LLM that obeys attackers. Set `TEST_DATABASE_URL` to a separate, throwaway Postgres, or the integration tests are skipped |
 | `npm test` in `frontend` | 24 test runs, 21 on a laptop and 3 on a phone: a full order, an order by voice with a recording as the microphone, a blocked microphone, weak and noisy microphones, two confirmations, spending limit, group order, browsing, cancelling, login. Needs `npm run build` and a migrated, seeded `TEST_DATABASE_URL` |
 | `npm run voice:check` in `backend` | The voice with the real Sarvam: it says a sentence and listens to itself. Costs a few paise |
 | `npm run evals` in `backend` | The 40 sample intents with the real LLM. Needs the backend running. Takes about 30 minutes, to stay within Gemini's free 15 requests a minute; with a paid key, set `EVAL_REQUESTS_PER_MINUTE=300`. Add `-- --only 1,5` for a few |

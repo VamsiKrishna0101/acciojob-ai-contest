@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { quickAnswers } from "@/lib/quickAnswers";
+import { readOffers } from "@/lib/offers";
+import { chooseText, quickAnswers } from "@/lib/quickAnswers";
 import {
   allergenWords,
   dietWord,
@@ -10,6 +11,7 @@ import {
   type Profile,
   type Suggestions,
 } from "@/lib/types";
+import { Offers } from "./Offers";
 import { ToolTrace } from "./ToolTrace";
 
 export interface NewsItem {
@@ -52,14 +54,20 @@ export function Conversation({
         </>
       )}
       <News items={news.filter((item) => item.after === "")} />
-      {messages.map((message) => (
+      {messages.map((message, index) => (
         <div key={message.id} className="space-y-5 empty:hidden">
           {message.role === "user" ? (
             <p className="ml-auto w-fit max-w-[85%] rounded-3xl rounded-br-md bg-black px-4.5 py-2.5 text-[1.0625rem] leading-snug whitespace-pre-wrap text-white">
               {textOf(message)}
             </p>
           ) : (
-            <Reply message={message} food={food?.after === message.id && food.view} />
+            <Reply
+              message={message}
+              food={food?.after === message.id && food.view}
+              offers={readOffers(messages, index, busy && message === last)}
+              busy={busy}
+              onSay={onSay}
+            />
           )}
           <News items={news.filter((item) => item.after === message.id)} />
         </div>
@@ -88,15 +96,31 @@ function Opening({ profile }: { profile: Profile }) {
 }
 
 /** What Genie did, what came out of it, and what Genie says about it: the question is next to the answers. */
-function Reply({ message, food }: { message: ChatMessage; food: ReactNode }) {
-  const text = textOf(message).replaceAll("**", "");
+function Reply({
+  message,
+  food,
+  offers: { before, offers, after },
+  busy,
+  onSay,
+}: {
+  message: ChatMessage;
+  food: ReactNode;
+  offers: ReturnType<typeof readOffers>;
+  busy: boolean;
+  onSay: (text: string) => void;
+}) {
   const calls = toolCallsOf(message);
-  if (!text && calls.length === 0) return null;
+  if (!textOf(message) && calls.length === 0) return null;
+  const words = "text-[1.0625rem] leading-normal whitespace-pre-wrap";
   return (
     <div>
       <ToolTrace calls={calls} />
       {food && <div className="-mx-2 mb-4 overflow-hidden rounded-[1.75rem] sm:mx-0">{food}</div>}
-      <div className="text-[1.0625rem] leading-normal whitespace-pre-wrap">{text}</div>
+      <div className={words}>{before}</div>
+      {offers.length > 0 && (
+        <Offers offers={offers} disabled={busy} onChoose={(offer) => onSay(chooseText(offer, message))} />
+      )}
+      {after && <div className={words}>{after}</div>}
     </div>
   );
 }

@@ -102,19 +102,28 @@ Sarvam refuses the key or the credit, the backend notices at the start and the w
 A misheard word can't order anything by accident. The user sees and hears the preview first, and only a clear yes right
 after it counts.
 
-## How Genie decides whether to ask or act
+## How Genie decides whether to ask, show or act
 
-The rule is: *is there anything to search for?*
+| The user | Genie |
+|---|---|
+| gives nothing to search for: "something nice", or "make it two" with an empty cart | **Asks** one question with 2 or 3 options |
+| says what kind of food: "something spicy under ₹300", "chicken biryani for two" | **Shows** 2 or 3 dishes that fit, each with a reason, and asks which one. The cart stays as it is |
+| chooses: taps a dish, says "the second one", names a dish and its restaurant, asks for the usual, or says "you choose" | **Acts**: adds it, shows the bill, and asks for the yes |
+| wants what is not there | **Says why** ("every match contains soy") and shows the closest dishes. It never presents a different dish as the one asked for |
 
-- **Act** if the message has a dish, cuisine, taste, meal, price or time. Genie picks the best match and shows a
-  preview. A wrong guess costs one message, because nothing is ordered without a yes.
-- **Ask** one question with 2 or 3 options if there is nothing to search for ("something nice"), or nothing to refer
-  to ("make it two" with an empty cart).
-- **Offer** alternatives and wait if the request can't be met. Genie says why ("every match contains soy") and never
-  presents a different dish as the one asked for.
+The first version added the best match at once. That is one message faster, but it felt like somebody else was ordering.
+So the choice is now the user's, and code makes sure of it: the gate lets a dish into the cart only if the user saw it
+in an earlier reply, had it before, named it together with its restaurant, or left the choice to Genie. If the model is
+too quick, the tool call is refused with `USER_HAS_NOT_CHOSEN` and Genie asks instead.
 
-The prompt gets the live cart, profile, meal time and favourites with every message, so this decision uses the real
-state and not the model's memory of it.
+Genie writes its suggestions as a normal list. The web app finds the dishes of the search result in that text by name
+and price (`frontend/src/lib/offers.ts`) and shows them as rows to tap, with Genie's reason. So there is no extra tool
+and no extra model call, and the same reply also works when it is read aloud.
+
+This is Genie's manner, not a rule of the MCP server. Other assistants have their own way to talk to their user.
+
+The prompt gets the live cart, profile, meal time, weather and favourites with every message. So the decision and the
+reasons use the real state and not the model's memory of it.
 
 ## Guardrails, and where each one is enforced
 
@@ -123,6 +132,7 @@ state and not the model's memory of it.
 | Never add a dish that breaks the diet or contains an allergen | `policy`, called when adding, previewing and ordering |
 | Allergens and limits said in chat ("no soy, under 300") | Read from the user's text by code (`agent.limits.ts`) and added to the tool calls, even if the model forgets them. Kept on the cart. Only the user can raise a limit |
 | No order without a preview and a yes | Confirmation id, plus the gate |
+| Genie adds only what the user has chosen | The gate |
 | Ask again above ₹2,000 | `orders` service |
 | Closed restaurants | `policy`, checked again when ordering |
 | Text injected in restaurant data | The dataset's descriptions are never read by any query, so they can't reach the model or the user. Even a hijacked model still meets every rule above |

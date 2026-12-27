@@ -51,7 +51,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Genie", () => {
 
   it("orders after a preview and a yes, using the real confirmation id", async () => {
     const chat = await startChat();
-    const { reply, stream } = await chat.say('add_to_cart {"dish_id":"D0001"}\npreview_order {}');
+    const { reply, stream } = await chat.say('You choose!\nadd_to_cart {"dish_id":"D0001"}\npreview_order {}');
     expect(stream).toContain("tool-output-available");
     expect(reply.metadata).toMatchObject({ model: "fake-model", inputTokens: 300 }); // The first model was overloaded.
     expect(await chat.get("/orders")).toEqual([]);
@@ -77,7 +77,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Genie", () => {
   it("stops a hijacked model from ordering without a yes", async () => {
     const chat = await startChat();
     const { results } = await chat.say(
-      'add_to_cart {"dish_id":"D0001"}\npreview_order {}\nplace_order {"confirmation_id":"x"}',
+      'You choose!\nadd_to_cart {"dish_id":"D0001"}\npreview_order {}\nplace_order {"confirmation_id":"x"}',
     );
     expect(results.at(-1).error.code).toBe("USER_HAS_NOT_CONFIRMED");
     const next = await chat.say('Looks good!\nplace_order {"confirmation_id":"x"}');
@@ -85,9 +85,20 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Genie", () => {
     expect(await chat.get("/orders")).toEqual([]);
   });
 
+  it("shows first, and adds only what the user has chosen", async () => {
+    const chat = await startChat();
+    const eager = await chat.say('something spicy\nsearch_restaurants {"min_spice":4}\nadd_to_cart {"dish_id":"DISH"}');
+    expect(eager.results[1].error.code).toBe("USER_HAS_NOT_CHOSEN");
+    expect((await chat.get("/cart")).items).toEqual([]);
+
+    const { id, name } = eager.results[0].restaurants[0].dishes[0];
+    const chosen = await chat.say(`The ${name} please\nadd_to_cart {"dish_id":"${id}"}`);
+    expect(chosen.results[0].items).toMatchObject([{ dish_id: id, quantity: 1 }]);
+  });
+
   it("needs two yeses above ₹2,000", async () => {
     const chat = await startChat();
-    await chat.say('add_to_cart {"dish_id":"D0001","quantity":6}\npreview_order {}');
+    await chat.say('You choose!\nadd_to_cart {"dish_id":"D0001","quantity":6}\npreview_order {}');
     expect((await chat.say("yes")).results[0].error.code).toBe("SECOND_CONFIRMATION_REQUIRED");
     expect(await chat.get("/orders")).toEqual([]);
     expect((await chat.say("yes")).results[0].status).toBe("PLACED");
@@ -95,14 +106,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Genie", () => {
 
   it("enforces limits the model ignored", async () => {
     const chat = await startChat({ allergens: [] });
-    const { results } = await chat.say('No soy, under 300!\nadd_to_cart {"dish_id":"D0001"}');
+    const { results } = await chat.say('You choose. No soy, under 300!\nadd_to_cart {"dish_id":"D0001"}');
     expect(results[0].error.code).toBe("OVER_MAX_TOTAL");
     expect(await chat.get("/cart")).toMatchObject({ items: [], avoidAllergens: ["soy"], maxTotal: 300 });
 
     // The model tries a higher limit by itself, and then the user agrees to go over.
-    const again = await chat.say('What else?\nadd_to_cart {"dish_id":"D0001","max_total":900}');
+    const again = await chat.say('You choose, what else?\nadd_to_cart {"dish_id":"D0001","max_total":900}');
     expect(again.results[0].error.code).toBe("OVER_MAX_TOTAL");
-    const agreed = await chat.say('Fine, go over it\nadd_to_cart {"dish_id":"D0001","max_total":900}');
+    const agreed = await chat.say('Fine, go over it, you choose\nadd_to_cart {"dish_id":"D0001","max_total":900}');
     expect(agreed.results[0]).toMatchObject({ total: 343, max_total: 343 });
   });
 
@@ -116,7 +127,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Genie", () => {
     const chat = await startChat();
     const events = await api(chat.token, "GET", "/events");
     const reader = events.body!.pipeThrough(new TextDecoderStream()).getReader();
-    await chat.say('add_to_cart {"dish_id":"D0001"}\npreview_order {}');
+    await chat.say('You choose!\nadd_to_cart {"dish_id":"D0001"}\npreview_order {}');
     await chat.say("yes");
     let received = "";
     while (!received.includes('"PLACED"')) received += (await reader.read()).value ?? "";
@@ -130,7 +141,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Genie", () => {
     const add = (dishId: string) => api(null, "POST", `/group/${code}/items`, { guestName: "Priya", dishId });
     expect((await add("D0001")).status).toBe(409); // The host has not picked a restaurant.
 
-    await host.say('add_to_cart {"dish_id":"D0001"}');
+    await host.say('You choose!\nadd_to_cart {"dish_id":"D0001"}');
     const group = await json(api(null, "GET", `/group/${code}`));
     expect(group.restaurant.id).toBe("R001");
     expect(group.dishes.every((d: any) => d.vegType === "veg" && !d.allergens.includes("peanut"))).toBe(true);

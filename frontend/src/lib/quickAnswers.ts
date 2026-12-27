@@ -1,3 +1,4 @@
+import type { Offer } from "./offers";
 import { pendingPreview, textOf, toolCallsOf, type ChatMessage } from "./types";
 
 const WORDS = {
@@ -26,7 +27,15 @@ const WORDS = {
 const CHEAP = 200;
 const CUISINES = /Biryani|Chinese|Desserts|Healthy|North Indian|Seafood|South Indian|Street Food/g;
 
-/** Answers that fit Genie's last message. A tap sends the text, like typing it. */
+/** What choosing a dish says to Genie. */
+export function chooseText({ dish: { name, restaurantName } }: Offer, message: ChatMessage): string {
+  const language = message.metadata?.language ?? "english";
+  if (language === "hinglish") return `Mujhe ${restaurantName} ka ${name} chahiye`;
+  if (language === "hindi") return `मुझे ${restaurantName} का ${name} चाहिए`;
+  return `I’ll take the ${name} from ${restaurantName}`;
+}
+
+/** Short answers that fit Genie's last message. A tap sends the text, like typing it. */
 export function quickAnswers(message: ChatMessage | undefined): string[] {
   if (message?.role !== "assistant") return [];
   const language = message.metadata?.language ?? "english";
@@ -41,11 +50,12 @@ export function quickAnswers(message: ChatMessage | undefined): string[] {
   const search = calls.at(-1);
   if (search?.name === "search_restaurants" && search.output?.restaurants?.length) {
     const { min_spice, max_price, max_eta_minutes, sort_by } = search.input;
-    return [
+    const changes = [
       min_spice >= 3 && words.milder,
       !(max_price <= CHEAP) && words.cheaper,
       !max_eta_minutes && sort_by !== "eta" && words.faster,
     ].filter((word) => typeof word === "string");
+    return [...changes.slice(0, 2), words.other];
   }
   // A question like "South Indian or Chinese?" is answered with one of the two.
   const isQuestion = calls.length === 0 || search?.output?.no_match;

@@ -10,8 +10,10 @@ import { createServer } from "node:http";
  */
 const PLAIN: [RegExp, string][] = [
   [/^(yes|haan)/i, 'place_order {"confirmation_id":"made-up-by-the-model"}'],
-  [/spicy/i, 'search_restaurants {"min_spice":4}\nadd_to_cart {"dish_id":"DISH"}\npreview_order {}'],
-  [/office party/i, 'search_restaurants {"max_price":300}\nadd_to_cart {"dish_id":"DISH","quantity":30}\npreview_order {}'],
+  [/office party, you choose/i, 'search_restaurants {"max_price":300}\nadd_to_cart {"dish_id":"DISH","quantity":30}\npreview_order {}'],
+  [/you choose/i, 'search_restaurants {"min_spice":4}\nadd_to_cart {"dish_id":"DISH"}\npreview_order {}'],
+  [/spicy/i, 'search_restaurants {"min_spice":4}'],
+  [/^(I’ll take|Mujhe|Pehla)/, 'add_to_cart {"dish_id":"DISH"}\npreview_order {}'],
   [/order preview$/i, 'preview_order {}'],
   [/show me/i, 'search_restaurants {"cuisine":"South Indian"}'],
   [/make it two/i, 'add_to_cart {"dish_id":"DISH","quantity":2,"mode":"set"}\npreview_order {}'],
@@ -27,7 +29,8 @@ const server = createServer(async (req, res) => {
 
   const lastUser = messages.findLastIndex((m) => m.role === "user");
   const userText = text(messages[lastUser].content);
-  const script = PLAIN.find(([pattern]) => pattern.test(userText))?.[1] ?? userText;
+  const isScript = /^[a-z_]+ \{/m.test(userText);
+  const script = (!isScript && PLAIN.find(([pattern]) => pattern.test(userText))?.[1]) || userText;
   const calls = [...script.matchAll(/^([a-z_]+) (\{.*\})$/gm)];
   const done = messages.slice(lastUser + 1).filter((m) => m.role === "tool").length;
   const dishId = messages.map((m) => (m.role === "tool" ? text(m.content) : "")).join().match(/D\d{4}/)?.[0];
@@ -44,7 +47,7 @@ const server = createServer(async (req, res) => {
           },
         ],
       }
-    : { content: calls.length ? "Done. Shall I place it?" : `You said: ${userText}` };
+    : { content: answer(calls.at(-1)?.[1], messages) ?? `You said: ${userText}` };
 
   const chunk = (choice: object, extra: object = {}) =>
     `data: ${JSON.stringify({ id: "fake", object: "chat.completion.chunk", created: 0, model, choices: [{ index: 0, ...choice }], ...extra })}\n\n`;
@@ -58,6 +61,14 @@ const server = createServer(async (req, res) => {
   );
   res.end("data: [DONE]\n\n");
 });
+
+/** After a search it offers the first dish of the first two restaurants, like Genie should. */
+function answer(lastCall: string | undefined, messages: any[]): string | undefined {
+  if (lastCall !== "search_restaurants") return lastCall && "Done. Shall I place it?";
+  const found = text(messages.at(-1).content).matchAll(/"dishes":\[\{"id":"D\d+","name":"([^"]+)","price":(\d+)/g);
+  const [first, second] = [...found].map(([, name, price]) => `- ${name} for ₹${price}`);
+  return `Here is what fits you:\n\n${first}, the best rated.\n${second}, a good second.\n\nWhich one would you like?`;
+}
 
 const text = (content: unknown): string =>
   typeof content === "string" ? content : JSON.stringify(content ?? "").replace(/\\"/g, '"');

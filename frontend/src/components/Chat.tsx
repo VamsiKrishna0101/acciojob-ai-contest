@@ -3,9 +3,11 @@
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { ArrowDown, SquarePen } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type UIEvent } from "react";
 import { api, errorText } from "@/lib/api";
-import { boardOf, pickDishes, type BoardDish } from "@/lib/board";
+import { boardOf, pickDishes } from "@/lib/board";
+import type { BoardDish } from "@/lib/dishes";
+import { offersOf } from "@/lib/offers";
 import { takeForGenie } from "@/lib/handoff";
 import {
   textOf,
@@ -209,6 +211,14 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
     const element = scroller.current;
     if (element) element.scrollTop = element.scrollHeight;
   }, []);
+  const lastScroll = useRef({ top: 0, height: 0 });
+  function onScroll({ currentTarget: { scrollTop: top, scrollHeight: height, clientHeight } }: UIEvent<HTMLElement>) {
+    // Something new, such as the bill, also moves the page. Only the user can scroll up.
+    const isUp = height === lastScroll.current.height && top < lastScroll.current.top;
+    lastScroll.current = { top, height };
+    if (height - top - clientHeight < 80) setAtBottom(true);
+    else if (isUp) setAtBottom(false);
+  }
   const content = useRef<HTMLDivElement>(null);
   const hasMessages = messages.length > 0;
   useEffect(() => {
@@ -240,9 +250,11 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
   const voiceHint =
     board.kind === "check" && !isStale
       ? "Say “haan, kar do” to order it, or say what to change."
-      : hasMessages
-        ? "Hindi, English or both."
-        : "Say “kuch teekha chahiye”.";
+      : offersOf(messages).length > 0
+        ? "Say the dish you want, or “pehla wala”."
+        : hasMessages
+          ? "Hindi, English or both."
+          : "Say “kuch teekha chahiye”.";
 
   function onReadsAloud(on: boolean) {
     setReadsAloud(on);
@@ -250,6 +262,8 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
   }
 
   const isPhone = useIsPhone();
+  // On a phone there is room for one list, and the one in the chat has Genie's reasons.
+  const isInChat = board.kind === "dishes" && Boolean(board.loading || board.isListed);
   const foodBoard = (
     <FoodBoard
       board={board}
@@ -280,19 +294,17 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
   const chat = (
     <>
       {voice.isOpen && <VoiceScreen voice={voice} hint={voiceHint} onType={type} />}
-      <div
-        ref={scroller}
-        onScroll={({ currentTarget: el }) => setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 80)}
-        className="relative flex-1 overflow-y-auto"
-      >
+      <div ref={scroller} onScroll={onScroll} className="relative flex-1 overflow-y-auto">
         <div ref={content} className="px-4 py-4 lg:px-7 lg:py-5">
+          {/* The food has the heading of the page, if it is there. */}
+          {isPhone && isInChat && <h1 className="sr-only">Chat with Genie</h1>}
           <Conversation
             messages={messages}
             news={news}
             busy={busy}
             profile={start.profile}
             suggestions={start.suggestions}
-            food={isPhone ? { after: board.after, view: foodBoard } : undefined}
+            food={isPhone ? { after: board.after, view: !isInChat && foodBoard } : undefined}
             onSay={send}
           />
           {error && (

@@ -19,10 +19,19 @@ test("order from the first message to the door @phone", async ({ page, isMobile 
   await enterAsTestUser(page);
   await ask(page, "something spicy please");
 
-  // The tool calls are readable, and nothing is ordered yet.
+  // Genie shows dishes and asks. The cart stays empty until the user chooses one.
   const trace = page.getByRole("list", { name: "What Genie did" });
   await expect(trace).toContainText("Searched for spicy dishes");
-  await expect(trace).toContainText("Cart now has 1 ×");
+  const choices = page.getByRole("list", { name: "Choose a dish" }).getByRole("button");
+  await expect(choices).toHaveCount(2);
+  await expect(choices.first()).toContainText("The best rated");
+  await expect(page.getByText("Which one would you like?")).toBeInViewport({ ratio: 1 });
+  await expect(preview(page)).toHaveCount(0);
+  if (!isMobile) await expect(cart(page)).toContainText("Your cart is empty");
+
+  await choices.first().click();
+  await expect(page.getByText(/^I’ll take the .+ from /)).toBeVisible();
+  await expect(trace.last()).toContainText("Cart now has 1 ×");
   await expect(preview(page)).toBeVisible();
   if (!isMobile) await expect(cart(page).getByRole("button", { name: /^One more/ })).toBeVisible();
 
@@ -52,8 +61,11 @@ test("the food side follows the chat, and a dish can be added from it @phone", a
   await enterAsTestUser(page);
   const dishes = page.getByRole("list", { name: "Dishes" });
   await expect(dishes.getByRole("listitem").first()).toBeVisible();
-  await ask(page, "show me some options");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("South Indian");
+  // A phone has room for one list: the choices are in the chat there.
+  if (!isMobile) {
+    await ask(page, "show me some options");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("South Indian");
+  }
 
   await dishes.getByRole("button", { name: /^Add / }).nth(1).click();
   await expect(dishes.getByText("1 in cart")).toBeVisible();
@@ -63,7 +75,7 @@ test("the food side follows the chat, and a dish can be added from it @phone", a
 
 test("an order above ₹2,000 needs two confirmations", async ({ page }) => {
   await enterAsTestUser(page);
-  await ask(page, "food for the office party");
+  await ask(page, "food for the office party, you choose");
   await preview(page)
     .getByRole("button", { name: /Place order/ })
     .click();
@@ -78,7 +90,7 @@ test("an order above ₹2,000 needs two confirmations", async ({ page }) => {
 
 test("a stale preview can't be confirmed after the cart changes", async ({ page }) => {
   await enterAsTestUser(page);
-  await ask(page, "something spicy please");
+  await ask(page, "something spicy, you choose");
   await expect(preview(page)).toBeVisible();
   await cart(page)
     .getByRole("button", { name: /One more/ })
@@ -91,7 +103,7 @@ test("a stale preview can't be confirmed after the cart changes", async ({ page 
 
 test("the cart keeps a spending limit until the user drops it", async ({ page }) => {
   await enterAsTestUser(page);
-  await ask(page, "something spicy under 400 please");
+  await ask(page, "something spicy under 400, you choose");
   await expect(preview(page)).toBeVisible();
   await cart(page)
     .getByRole("button", { name: /^One more/ })
@@ -104,7 +116,7 @@ test("the cart keeps a spending limit until the user drops it", async ({ page })
 
 test("friends add dishes through a shared link and the host sees it live", async ({ page, browser }) => {
   await enterAsTestUser(page);
-  await ask(page, "something spicy please");
+  await ask(page, "something spicy, you choose");
   await cart(page).getByRole("button", { name: "Order with friends" }).click();
   const link = await page.getByLabel("Group order link").inputValue();
 
@@ -167,7 +179,7 @@ test("a menu shows what is left out, and asks before it changes the restaurant",
 
 test("the orders page cancels an order that the kitchen has not started", async ({ page }) => {
   await enterAsTestUser(page);
-  await ask(page, "something spicy please");
+  await ask(page, "something spicy, you choose");
   await preview(page)
     .getByRole("button", { name: /Place order/ })
     .click();
@@ -238,7 +250,7 @@ test("an app connects with its token, the page shows it live, and it can be disc
 
 test("a new chat opens empty and never loses what is typed", async ({ page }) => {
   await enterAsTestUser(page);
-  await ask(page, "something spicy please");
+  await ask(page, "something spicy, you choose");
   await expect(preview(page)).toBeVisible();
   await page.route("**/api/chat/new", async (route) => {
     await new Promise((done) => setTimeout(done, 800)); // A slow server.
@@ -266,7 +278,7 @@ test("a reply that finished after the connection broke is recovered, not repeate
     await route.fetch();
     await route.abort("connectionreset");
   });
-  await ask(page, "something spicy please");
+  await ask(page, "something spicy, you choose");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(preview(page)).toContainText("1 ×"); // Sending it again would have made it 2.
 });

@@ -16,14 +16,17 @@ export async function connectTools(token: string, check: ReturnType<typeof creat
 
   const mcpTools: ToolSet = await client.tools();
   const tools: ToolSet = {};
+  const results: unknown[] = [];
   for (const [name, tool] of Object.entries(mcpTools)) {
     tools[name] = {
       ...tool,
       toModelOutput: undefined,
       execute: async (input: unknown, options: any) => {
-        const decision = check(name, (input ?? {}) as Record<string, unknown>);
+        const decision = check(name, (input ?? {}) as Record<string, unknown>, results);
         if ("blocked" in decision) return { error: decision.blocked };
-        return unwrap(await tool.execute!(decision.input, options));
+        const result = unwrap(await tool.execute!(decision.input, options));
+        results.push(result);
+        return result;
       },
     } as ToolSet[string];
   }

@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { followSpeech } from "../src/lib/voice/speech";
 
 // The browser gets a recording as its microphone: a second of silence, a tone, and a pause, again and
-// again. For the whole order, the stand-in for Sarvam hears "Kuch spicy chahiye." first and then "Haan, kar do."
+// again. For the whole order, the stand-in for Sarvam hears "Kuch spicy chahiye.", "Pehla wala." and then "Haan, kar do."
 const RATE = 48_000;
 const folder = join(import.meta.dirname, "../test-results");
 const microphone = join(folder, "microphone.wav");
@@ -39,12 +39,15 @@ test("orders by voice, with a spoken yes", async ({ page }) => {
   const log = page.getByRole("log", { name: "Conversation" });
   await expect(log.getByText("Kuch spicy chahiye.")).toBeVisible();
   await expect(voice.getByRole("status")).toHaveText("Talking");
+  await expect(page.getByRole("list", { name: "Choose a dish" }).getByRole("button")).toHaveCount(2);
+  await expect(voice.getByText("Say the dish you want")).toBeVisible();
+  await expect(log.getByText("Pehla wala.")).toBeVisible();
   await expect(page.getByRole("region", { name: "Order preview" })).toBeVisible();
   await expect(voice.getByRole("status")).toHaveText("Listening");
   await expect(voice.getByText("Say “haan, kar do” to order it")).toBeVisible();
   await expect(log.getByText("Haan, kar do.")).toBeVisible();
   await expect(page.getByRole("list", { name: "Order progress" })).toBeVisible();
-  expect(sent.map((body) => JSON.parse(body).voice)).toEqual([true, true]);
+  expect(sent.map((body) => JSON.parse(body).voice)).toEqual([true, true, true]);
 
   await voice.getByRole("button", { name: "Stop" }).click();
   await expect(voice).toBeHidden();

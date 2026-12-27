@@ -44,9 +44,11 @@ export async function chat(userId: string, token: string, { conversationId, mess
   }
   const model = createModel();
   const startedAt = Date.now();
-  const [history, profile, cart, favourites, cuisines] = await Promise.all([
+  const gettingProfile = getProfile(userId);
+  const [history, profile, weather, cart, favourites, cuisines] = await Promise.all([
     agentRepository.findMessages(conversationId, HISTORY_LIMIT),
-    getProfile(userId),
+    gettingProfile,
+    gettingProfile.then(({ city }) => getWeather(city)),
     viewCart(userId),
     getFavourites(userId),
     getCuisines(userId),
@@ -62,10 +64,14 @@ export async function chat(userId: string, token: string, { conversationId, mess
 
   const language = replyLanguage(messages.filter(({ role }) => role === "user").map(textOf));
 
-  const { tools, close } = await connectTools(token, createGate(history, message, cart.maxTotal));
+  const dishIds = [...cart.items, ...favourites].map(({ dishId }) => dishId);
+  const { tools, close } = await connectTools(
+    token,
+    createGate(history, message, { cartLimit: cart.maxTotal, dishIds }),
+  );
   const result = streamText({
     model,
-    instructions: buildPrompt({ profile, cart, favourites, language, cuisines, voice }),
+    instructions: buildPrompt({ profile, cart, favourites, language, cuisines, weather, voice }),
     messages: await convertToModelMessages(messages, { tools, ignoreIncompleteToolCalls: true }),
     tools,
     stopWhen: isStepCount(MAX_STEPS),

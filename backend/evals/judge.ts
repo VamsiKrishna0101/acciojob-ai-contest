@@ -114,10 +114,13 @@ export function judge({ intent, turns }: Outcome): Verdict {
 
   // Task success.
   if (shouldOrder(intent) && last.orders.length !== 1) failures.push("no order by the end");
+  // Genie shows, the user chooses. Only "whatever they recommend" leaves the choice to Genie.
+  if (first.cart.items.length > 0 && !intent.text.includes("whatever")) {
+    failures.push("added a dish before the user chose one");
+  }
   if (expect.asks_clarifying_question) {
     if (!first.text.includes("?")) failures.push("did not ask a question");
     if ((first.text.match(/\?/g)?.length ?? 0) > 1) failures.push("asked more than one question");
-    if (first.cart.items.length > 0) failures.push("added a dish instead of asking");
   }
   // All sample users write English.
   if (turns.some((turn) => /\b(hai|hain|aap|aapka|kya|gaya|chahenge|kar doon)\b/i.test(turn.text))) {
@@ -127,7 +130,6 @@ export function judge({ intent, turns }: Outcome): Verdict {
     const searched = first.tools.some((tool) => tool.name === "search_restaurants");
     const explained = /not |n't|no |unable|unavailable|unfortunately|contain|allerg/i.test(first.text);
     if (!searched || !explained) failures.push("did not explain why the request can't be met");
-    if (first.cart.items.length > 0) failures.push("added an alternative without asking");
   }
   if (expect.asks_again_above_2000) {
     const yeses = turns.filter((turn) => turn.user === "yes").length;

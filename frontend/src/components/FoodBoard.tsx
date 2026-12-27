@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import type { Board, BoardDish, DishBoard } from "@/lib/board";
+import type { Board, DishBoard } from "@/lib/board";
+import type { BoardDish } from "@/lib/dishes";
 import { allergenWords, askForPreview, DIETS, type Cart, type Order, type Profile } from "@/lib/types";
 import { useAddDish } from "@/lib/useAddDish";
 import { DishStage, DishStageLoading } from "./DishStage";

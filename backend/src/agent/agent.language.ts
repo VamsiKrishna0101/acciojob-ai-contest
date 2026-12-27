@@ -10,6 +10,7 @@ export type ReplyLanguage = "english" | "hinglish" | "hindi" | "other";
 /** `texts` are the user's messages, oldest first. */
 export function replyLanguage(texts: readonly string[]): ReplyLanguage {
   for (const text of texts.toReversed()) {
+    if (text.startsWith("I’ll take the ")) continue; // Tapped in the web app, not typed.
     if (/\p{Script=Devanagari}/u.test(text)) return "hindi";
     if (HINGLISH.test(text)) return "hinglish";
     if (/[^\P{L}\p{Script=Latin}]/u.test(text)) return "other";

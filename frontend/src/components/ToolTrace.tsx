@@ -55,6 +55,7 @@ function describe({ name, input, output, running }: ToolCall): string {
     case "get_menu":
       return output?.restaurant ? `Read the menu at ${output.restaurant.name}` : "Reading the menu";
     case "add_to_cart": {
+      if (error?.code === "USER_HAS_NOT_CHOSEN") return "Safety check stopped a dish you had not chosen";
       if (error) return `Not added. ${error.message}`;
       if (running) return "Updating the cart";
       const line = output?.items?.find((item: any) => item.dish_id === input.dish_id);
