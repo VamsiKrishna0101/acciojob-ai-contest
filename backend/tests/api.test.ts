@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
@@ -312,6 +312,13 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("API", () => {
       const change = (value: object) => db.update(dishes).set(value).where(eq(dishes.id, "D0001"));
       await expect(change({ price: 0 })).rejects.toMatchObject({ cause: { constraint: "dish_price_positive" } });
       await expect(change({ spiceLevel: 9 })).rejects.toMatchObject({ cause: { constraint: "dish_spice_level_range" } });
+    });
+
+    it("keeps every table closed to a host's own web API", async () => {
+      const { rows } = await db.execute(
+        sql`select relname from pg_class where relkind = 'r' and relnamespace = 'public'::regnamespace and not relrowsecurity`,
+      );
+      expect(rows).toEqual([]);
     });
   });
 });

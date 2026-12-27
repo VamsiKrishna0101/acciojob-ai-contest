@@ -125,12 +125,17 @@ function readSettings() {
     .flatMap((folder) => [join(folder, ".env"), join(folder, ".env.txt")])
     .filter(existsSync);
   // Small or capital letters: both work.
-  const saved = files.flatMap((file) => Object.entries(parseEnv(readText(file))));
+  const texts = files.map(readText);
+  const saved = texts.flatMap((text) => Object.entries(parseEnv(text)));
+  // Taken as it is, because parseEnv would end a password at its first "#".
+  const addressLine = /^[ \t]*(?:export[ \t]+)?DATABASE_URL[ \t]*=[ \t]*(?:"([^"\r\n]*)"|'([^'\r\n]*)'|(\S+))/gim;
+  const readAddress = (text) => [...text.matchAll(addressLine)].pop()?.slice(1).find(Boolean); // The last line counts.
+  const address = texts.map(readAddress).find(Boolean);
   const find = (name) => saved.find(([key, value]) => key.toUpperCase() === name && value.trim())?.[1].trim();
   const { LLM_API_KEY, GEMINI_API_KEY, SARVAM_API_KEY } = process.env;
   return {
     // Only a file can name another database. One from another project in your terminal is never touched.
-    DATABASE_URL: find("DATABASE_URL"),
+    DATABASE_URL: address,
     LLM_API_KEY: find("LLM_API_KEY") || find("GEMINI_API_KEY") || LLM_API_KEY || GEMINI_API_KEY || "",
     SARVAM_API_KEY: find("SARVAM_API_KEY") || SARVAM_API_KEY || "",
   };
@@ -236,7 +241,7 @@ try {
   console.log(`MCP server:     http://localhost:${API_PORT}/mcp`);
   console.log(
     settings.DATABASE_URL
-      ? `Database:       yours, at ${new URL(settings.DATABASE_URL).host}`
+      ? `Database:       yours, at ${settings.DATABASE_URL.split(/@|:\/\//).pop().split("/")[0]}`
       : `Database:       ${DATABASE_URL}`,
   );
   if (!settings.LLM_API_KEY) {

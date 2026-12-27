@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { toDatabaseUrl } from "./db/address.js";
 
 try {
   process.loadEnvFile();
@@ -8,9 +9,9 @@ try {
 
 const envSchema = z.object({
   DATABASE_URL: z
-    .url({ protocol: /^postgres(ql)?$/ })
-    // Neon's address says "require". The driver already checks the certificate then, but warns about the word.
-    .transform((url) => url.replace("sslmode=require", "sslmode=verify-full")),
+    .string()
+    .transform(toDatabaseUrl)
+    .pipe(z.url({ protocol: /^postgres(ql)?$/ })),
   PORT: z.coerce.number().int().positive().default(4000),
   /** Where Genie finds our MCP server. By default, this same process. */
   MCP_URL: z.url().optional(),
