@@ -1,7 +1,11 @@
+import type { MicrophoneInfo } from "./microphone";
+
 /** Two engines do the same job: Sarvam's voices, and the ones in the browser as a spare. */
 export interface VoiceEngine {
   /** Waits until the user has finished a sentence. Empty if there was none. */
   listen: () => Promise<string>;
+  /** Ends the sentence now, without waiting for the pause. */
+  finish: () => void;
   /** Resolves when it has been said. */
   speak: (text: string) => Promise<void>;
 }
@@ -11,6 +15,12 @@ export interface EngineOptions {
   signal: AbortSignal;
   /** How loud it is now, from 0 to 1. */
   onLevel: (level: number) => void;
+  /** The microphone is open. The name is only known when we opened it ourselves. */
+  onListening: (microphone?: MicrophoneInfo) => void;
+  /** No sound at all comes from the microphone. */
+  onMuted: () => void;
+  /** What the user has said so far, and in the end the whole sentence. */
+  onWords: (text: string) => void;
   /** The user has finished, and the words are on their way. */
   onSpoken: () => void;
 }

@@ -16,7 +16,16 @@ const REASONS: Record<number, string> = {
   429: "too many requests, or the credit is used up",
 };
 
-export const isReady = () => Boolean(env.SARVAM_API_KEY);
+/** After Sarvam refused the key or the credit, the browser's voice is used for this long. */
+const OFF_MS = 10 * 60_000;
+let offUntil = 0;
+
+export const isReady = () => Boolean(env.SARVAM_API_KEY) && Date.now() > offUntil;
+
+/** Asks for one word when the server starts, so a key that doesn't work costs nobody their first sentence. */
+export async function tryKey(): Promise<void> {
+  if (env.SARVAM_API_KEY) await write("namaste", "hi-IN");
+}
 
 /** What was said, in the letters people would type it in: "kuch teekha chahiye". Empty if nothing was. */
 export async function listen(recording: Buffer, format: "wav" | "mp3" = "wav"): Promise<string> {
@@ -74,7 +83,11 @@ async function callSarvam(path: string, body: FormData | object): Promise<Respon
     body: isForm ? body : JSON.stringify(body),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   }).catch((error: Error) => error);
-  if (response instanceof Response && response.ok) return response;
+  if (response instanceof Response && response.ok) {
+    offUntil = 0;
+    return response;
+  }
+  if (response instanceof Response && [401, 402, 403].includes(response.status)) offUntil = Date.now() + OFF_MS;
 
   const reason =
     response instanceof Response

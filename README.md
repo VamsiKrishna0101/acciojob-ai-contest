@@ -37,12 +37,18 @@ vegetarian dish never shows meat or fish. Which dish has which colour and word i
 
 ## Talk to Genie
 
-![Genie is listening. The bill is on the right, and the hint says: Say "haan, kar do" to order it](docs/voice.jpg)
+![A yellow screen says Genie is listening. Below it are the words that were just spoken](docs/voice-screen.jpg)
 
-Tap **Talk**, say "kuch teekha chahiye", and listen. Genie notices when you stop speaking, answers out loud, and
-listens again, so one tap is enough for a whole order. Yellow is your turn, black is Genie's. *Answer* interrupts it,
-*Stop* or a silence ends the conversation.
+Tap **Talk** and the whole screen listens. The letters move with your voice, and your words appear while you speak. When
+you pause, or tap *Ask Genie*, the food and the answer come in the chat, and Genie says the answer out loud.
 
+![Genie listens again. The bill is on the right, and the hint says: Say "haan, kar do" to order it](docs/voice.jpg)
+
+Then Genie listens again, now below the chat, so the bill stays in view. One tap is enough for a whole order. Yellow is
+your turn, black is Genie's. *Answer* interrupts it, *Stop* or a silence ends the conversation.
+
+- **A microphone that doesn't work says why:** blocked, muted, in use by another app, or not found. You can try again or
+  pick another one on the same screen.
 - **Sarvam hears and speaks** (Saaras v4 and Bulbul v4), because it is made for Indian languages and for mixing them
   with English. Gemini stays the brain. Sarvam also gets the names of all 46 dishes, so it knows what to expect.
 - **Talking is not a shortcut around the rules.** Speech becomes a normal chat message, so there is the same preview, the
@@ -210,8 +216,8 @@ working after 10 minutes or when anything in the order changes.
 
 | Command | What it checks |
 |---|---|
-| `npm test` in `backend` | 131 tests: guardrails, API, voice, MCP with two client versions, and the agent with a scripted LLM that obeys attackers. Set `TEST_DATABASE_URL` to a separate, throwaway Postgres, or the integration tests are skipped |
-| `npm test` in `frontend` | 18 browser test runs, 15 on a laptop and 3 on a phone: a full order, an order by voice with a recording as the microphone, two confirmations, spending limit, group order, browsing, cancelling, login. Needs `npm run build` and a migrated, seeded `TEST_DATABASE_URL` |
+| `npm test` in `backend` | 132 tests: guardrails, API, voice, MCP with two client versions, and the agent with a scripted LLM that obeys attackers. Set `TEST_DATABASE_URL` to a separate, throwaway Postgres, or the integration tests are skipped |
+| `npm test` in `frontend` | 24 test runs, 21 on a laptop and 3 on a phone: a full order, an order by voice with a recording as the microphone, a blocked microphone, weak and noisy microphones, two confirmations, spending limit, group order, browsing, cancelling, login. Needs `npm run build` and a migrated, seeded `TEST_DATABASE_URL` |
 | `npm run voice:check` in `backend` | The voice with the real Sarvam: it says a sentence and listens to itself. Costs a few paise |
 | `npm run evals` in `backend` | The 40 sample intents with the real LLM. Needs the backend running. Takes about 30 minutes, to stay within Gemini's free 15 requests a minute; with a paid key, set `EVAL_REQUESTS_PER_MINUTE=300`. Add `-- --only 1,5` for a few |
 
@@ -251,7 +257,7 @@ key with billing turned on. A request costs about half a cent.
 | `POST /api/orders/:id/cancel` | Cancel, until the kitchen starts cooking |
 | `GET`, `POST /api/chat`, `POST /api/chat/new` | Read the chat, send a message (streams the reply), start a new one |
 | `GET /api/chat/suggestions` | Greeting and ideas for right now |
-| `POST /api/voice/listen`, `/api/voice/speak` | A WAV recording to text, and text to sound. `GET /api/voice` says if Sarvam is set up |
+| `POST /api/voice/listen`, `/api/voice/preview`, `/api/voice/speak` | A WAV recording to text, the same for the words so far, and text to sound. `GET /api/voice` says if Sarvam is set up |
 | `GET /api/events` | Live cart and order changes (Server-Sent Events) |
 | `POST /api/group` | Create or get the link for a group order |
 | `GET /api/group/:code`, `POST /api/group/:code/items` | What a friend sees, and adding a dish. No account needed |

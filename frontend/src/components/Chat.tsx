@@ -27,6 +27,7 @@ import { DishStageLoading } from "./DishStage";
 import { FoodBoard } from "./FoodBoard";
 import { STATUS_NEWS } from "./OrderTracker";
 import { VoiceBar } from "./VoiceBar";
+import { VoiceScreen } from "./VoiceScreen";
 
 interface SavedChat {
   conversationId: string;
@@ -164,6 +165,12 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
     if (readsAloud && answer) await voice.read(answer);
   }
 
+  /** From talking to typing. */
+  function type() {
+    voice.close();
+    requestAnimationFrame(() => inputRef.current?.focus()); // The field is back by then.
+  }
+
   async function retry() {
     const lastAsked = messages.findLast((message) => message.role === "user");
     if (!lastAsked) return;
@@ -204,15 +211,15 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
     return () => observer.disconnect();
   }, [hasMessages, atBottom, toBottom]);
 
-  // The Stop button is gone after a conversation by voice, so the keyboard goes back to where it began.
+  // The voice buttons are gone after a conversation, so the keyboard goes back to where it began.
   const talkButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (!isTalking) return;
+    if (!isTalking && !voice.isOpen) return;
     return () =>
       void requestAnimationFrame(() => {
         if (document.activeElement === document.body) talkButton.current?.focus();
       });
-  }, [isTalking]);
+  }, [isTalking, voice.isOpen]);
 
   // On a laptop the user can start typing at once. On a phone that would open the keyboard.
   useEffect(() => {
@@ -231,6 +238,7 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
 
   const chat = (
     <>
+      {voice.isOpen && <VoiceScreen voice={voice} hint={voiceHint} onType={type} />}
       <div
         ref={scroller}
         onScroll={({ currentTarget: el }) => setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 80)}
@@ -265,7 +273,7 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
         </button>
       )}
       <div className="px-4 pb-1.5 lg:px-7 lg:pb-3">
-        {isTalking ? (
+        {isTalking && !voice.isOpen ? (
           <VoiceBar voice={voice} hint={voiceHint} />
         ) : (
           <Composer
@@ -310,10 +318,7 @@ function ChatRoom({ start, onNewChat }: { start: Start; onNewChat: () => Promise
             orders={orders}
             busy={busy}
             onSay={send}
-            onType={() => {
-              voice.stop();
-              requestAnimationFrame(() => inputRef.current?.focus()); // The field is back by then.
-            }}
+            onType={type}
           />
           <CartBar state={cartState} busy={busy} inView={isStale ? undefined : board.kind} onSay={send} />
         </>

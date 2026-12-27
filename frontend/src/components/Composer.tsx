@@ -43,9 +43,9 @@ export function Composer({
       }}
       className="w-full"
     >
-      {voice.problem && (
-        <p role="alert" className="mb-2 text-bad">
-          {voice.problem}
+      {(voice.problem || voice.note) && (
+        <p role="alert" className="mb-2 px-2">
+          {voice.problem ? `${voice.problem.title.join(" ")}. Tap Talk to go on.` : voice.note}
         </p>
       )}
       <div className="flex items-end gap-1.5 rounded-[1.75rem] border-2 border-black bg-white p-1.5 focus-within:ring-4 focus-within:ring-haldi">
@@ -71,7 +71,7 @@ export function Composer({
             ref={talkRef}
             type="button"
             aria-label="Talk to Genie"
-            onClick={() => voice.talk()}
+            onClick={voice.open}
             className="btn shrink-0 bg-haldi px-4.5 hover:bg-black hover:text-white"
           >
             <Mic size={20} aria-hidden /> Talk

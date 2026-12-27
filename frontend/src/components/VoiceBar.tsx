@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import type { Phase, Voice } from "@/lib/voice/useVoice";
 
 const TITLES: Record<Exclude<Phase, "off">, string> = {
+  opening: "Starting",
   listening: "Listening",
   thinking: "Thinking",
   talking: "Talking",
@@ -12,13 +13,13 @@ const TITLES: Record<Exclude<Phase, "off">, string> = {
 /** How tall each bar gets. Uneven, like a voice. */
 const BARS = [0.45, 0.8, 0.6, 1, 0.7, 0.9, 0.5];
 
-/** Takes the place of the text field during a conversation. Yellow is the user's turn, black is Genie's. */
+/** Takes the place of the text field while a conversation goes on, so the food and the bill stay in view. Yellow is the user's turn, black is Genie's. */
 export function VoiceBar({ voice, hint }: { voice: Voice; hint: string }) {
-  const { phase, words, problem, meter, talk, stop } = voice;
+  const { phase, words, note, meter, talk, stop } = voice;
   const stopButton = useRef<HTMLButtonElement>(null);
   useEffect(() => stopButton.current?.focus(), []);
   if (phase === "off") return null;
-  const isUsersTurn = phase === "listening";
+  const isUsersTurn = phase === "opening" || phase === "listening";
 
   return (
     <section
@@ -43,7 +44,7 @@ export function VoiceBar({ voice, hint }: { voice: Voice; hint: string }) {
         </div>
       </div>
       <div className="mt-2 flex min-h-11 items-center justify-between gap-3">
-        <p className="leading-snug">{words || problem || (isUsersTurn && hint)}</p>
+        <p className="leading-snug">{words || note || (isUsersTurn && hint)}</p>
         <div className="flex shrink-0 gap-2">
           {phase === "talking" && (
             <button type="button" onClick={() => talk()} className="btn btn-bright px-4.5">

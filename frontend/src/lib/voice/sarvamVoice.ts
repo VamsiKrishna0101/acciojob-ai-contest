@@ -2,20 +2,60 @@ import { api } from "../api";
 import { openAudio, volumeOf, type EngineOptions, type VoiceEngine } from "./engine";
 import { openMicrophone, type Microphone } from "./microphone";
 
+const FIRST_WORDS_MS = 700;
+const MORE_WORDS_MS = 1200;
+
 export const canUseMicrophone = () => Boolean(navigator.mediaDevices?.getUserMedia) && "AudioWorkletNode" in window;
 
 /** Sarvam, through our backend: it has the key. */
-export function sarvamVoice({ signal, onLevel, onSpoken }: EngineOptions): VoiceEngine {
-  let microphone: Promise<Microphone> | undefined;
+export function sarvamVoice(options: EngineOptions & { microphoneId: string }): VoiceEngine {
+  const { signal, microphoneId, onLevel, onListening, onSpoken, onWords } = options;
+  let microphone: Microphone | undefined;
+
+  const read = async (recording: Blob, path: "/voice/listen" | "/voice/preview") =>
+    (await api<{ text: string }>(path, { method: "POST", body: recording, signal })).text;
+
+  /** Shows the words while they are spoken: what is recorded so far is read every second. */
+  function liveWords() {
+    let next = 0;
+    let isReading = false;
+    let isOver = false;
+    return {
+      update(soFar: () => Blob) {
+        next ||= Date.now() + FIRST_WORDS_MS;
+        if (isReading || Date.now() < next) return;
+        isReading = true;
+        read(soFar(), "/voice/preview")
+          .then((text) => text && !isOver && onWords(text))
+          .catch(() => (isOver = true)) // The sentence itself is still read at the end.
+          .finally(() => {
+            isReading = isOver; // After a failure it asks no more.
+            next = Date.now() + MORE_WORDS_MS;
+          });
+      },
+      stop: () => (isOver = true),
+    };
+  }
 
   return {
     async listen() {
-      microphone ??= openMicrophone(signal, onLevel);
-      const recording = await (await microphone).record();
-      if (!recording) return "";
-      onSpoken();
-      return (await api<{ text: string }>("/voice/listen", { method: "POST", body: recording, signal })).text;
+      microphone ??= await openMicrophone(microphoneId, options);
+      // A cough or a door has no words. Then it goes on listening.
+      for (let tries = 0; tries < 3; tries++) {
+        onListening(microphone);
+        const words = liveWords();
+        const take = await microphone.record(words.update);
+        words.stop();
+        if (!take) return "";
+        onSpoken();
+        const text = await read(take.recording, "/voice/listen");
+        onWords(text);
+        if (text || !take.isSpeech) return text;
+      }
+      return "";
     },
+
+    finish: () => microphone?.finish(),
 
     async speak(text) {
       const response = await fetch("/api/voice/speak", {

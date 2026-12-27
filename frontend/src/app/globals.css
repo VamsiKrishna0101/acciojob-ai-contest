@@ -100,6 +100,14 @@
   }
 }
 
+/* The screen that listens. Each letter hangs from the line and gets longer with the voice. */
+@utility letter {
+  display: inline-block;
+  transform-origin: top;
+  transform: scaleY(calc(1 + var(--level, 0) * var(--stretch)));
+  transition: transform 90ms ease-out;
+}
+
 /* Loud: names of pages and dishes, and the word on the stage. */
 @utility display {
   font-weight: 800;

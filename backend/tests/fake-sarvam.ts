@@ -41,6 +41,7 @@ export function tone(rate = 16_000): Buffer {
 export function startFakeSarvam(port = 0): Promise<FakeSarvam> {
   const fake: FakeSarvam = { url: "", requests: [], script: [], close: () => server.close() };
   let recordings = 0;
+  let lastSize = Infinity;
   const server = createServer(async (req, res) => {
     if (req.method !== "POST") return void res.writeHead(200).end("ok");
     const chunks: Buffer[] = [];
@@ -53,7 +54,12 @@ export function startFakeSarvam(port = 0): Promise<FakeSarvam> {
     const json = (status: number, data: object) =>
       void res.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(data));
     if (fake.failWith) return json(fake.failWith, { error: { message: "No credits left" } });
-    if (req.url === "/speech-to-text") return json(200, fake.script[recordings++ % fake.script.length] ?? {});
+    if (req.url === "/speech-to-text") {
+      // The words so far and then the whole sentence: a recording that has grown is still the same one.
+      if (body.file.size <= lastSize) recordings++;
+      lastSize = body.file.size;
+      return json(200, fake.script[(recordings - 1) % fake.script.length] ?? {});
+    }
     if (req.url === "/transliterate") {
       return json(200, { transliterated_text: `[${body.target_language_code}] ${body.input}` });
     }

@@ -81,9 +81,11 @@ order, with a valid id. It can't prove that a person said yes; that is up to the
 
 Voice is a layer around the chat, not a second agent:
 
-1. **Listen.** The browser records until the user pauses for about a second (`frontend/src/lib/voice/microphone.ts`). It
-   compares the sound with the noise in the room, so a fan does not keep it waiting. The recording goes to the backend,
-   which has the Sarvam key.
+1. **Listen.** The browser records until the user pauses for about a second. It compares the sound with the noise in the
+   room (`frontend/src/lib/voice/speech.ts`), so a weak microphone is heard and a fan does not keep it waiting. The
+   recording goes to the backend, which has the Sarvam key. While the user speaks, the recording so far is read about
+   once a second, so the words appear on the screen. These previews have a small limit of their own and may fail: only
+   the whole sentence counts.
 2. **Write it like a person types.** Hindi arrives in Latin letters ("kuch teekha chahiye"). That is how people write it
    in a chat, so everything that reads typed text also works for speech: limits ("teen sau ke andar"), allergens, the
    reply language, and the yes.
@@ -91,7 +93,11 @@ Voice is a layer around the chat, not a second agent:
    one or two sentences, because the user hears it.
 4. **Speak.** The reply is cleaned for the ear: ₹272 becomes "272 rupaye", lists become sentences, and a long reply keeps
    its question at the end. Hinglish is first written in Devanagari, which Sarvam pronounces best.
-5. **Listen again**, until the user taps Stop or says nothing.
+5. **Listen again**, until the user taps Stop or says nothing. The first sentence has a screen of its own. After that,
+   Genie listens in a bar below the chat, because a yes needs the bill in view.
+
+When something is wrong with the microphone, the screen stays open, says what to do, and offers another microphone. When
+Sarvam refuses the key or the credit, the backend notices at the start and the web app uses the browser's voice at once.
 
 A misheard word can't order anything by accident. The user sees and hears the preview first, and only a clear yes right
 after it counts.

@@ -3,27 +3,41 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { browserVoice, canRecognise, type VoiceLanguage } from "./browserVoice";
 import { openAudio, type VoiceEngine } from "./engine";
+import { listMicrophones, type MicrophoneInfo } from "./microphone";
+import { isAboutMicrophone, problemOf, SILENCE, type Problem } from "./problems";
 import { canUseMicrophone, sarvamVoice } from "./sarvamVoice";
 
-/** Whose turn it is. "off": there is no conversation by voice. */
-export type Phase = "off" | "listening" | "thinking" | "talking";
+/** Whose turn it is. "opening": the browser may be asking for the microphone. "off": there is no conversation by voice. */
+export type Phase = "off" | "opening" | "listening" | "thinking" | "talking";
 
 export type Voice = ReturnType<typeof useVoice>;
 
+const MICROPHONE = "twiggy-microphone";
+/** The whole sentence stays on the screen this long, so the user can read what Genie heard. */
+const READ_MS = 700;
+
 /**
- * A conversation by voice: listen, ask Genie, say the answer, and listen again until the user
- * stops it or says nothing. `ask` sends the words to the chat, so everything the chat does
- * to keep an order safe is done here too.
+ * A conversation by voice. A tap on Talk opens a screen that listens. Genie then answers in the
+ * chat, says the answer, and listens again until the user stops it or says nothing. `ask` sends
+ * the words to the chat, so everything the chat does to keep an order safe is done here too.
  */
 export function useVoice({ hasSarvam, ask }: { hasSarvam: boolean; ask: (text: string) => Promise<string> }) {
   const [phase, setPhase] = useState<Phase>("off");
-  const [problem, setProblem] = useState("");
+  /** The screen for the first sentence is open. */
+  const [isOpen, setIsOpen] = useState(false);
   const [words, setWords] = useState("");
+  /** Why it ended, when that was not the user's choice. */
+  const [problem, setProblem] = useState<Problem | null>(null);
+  /** Something to know while it goes on. */
+  const [note, setNote] = useState("");
+  const [microphone, setMicrophone] = useState<MicrophoneInfo>();
+  const [microphones, setMicrophones] = useState<MicrophoneInfo[]>([]);
   const [language, setLanguage] = useState<VoiceLanguage>("en-IN");
   const [sarvamWorks, setSarvamWorks] = useState(hasSarvam);
   const [canTalk, setCanTalk] = useState(false);
   const meter = useRef<HTMLDivElement>(null);
   const run = useRef<AbortController | null>(null);
+  const engine = useRef<VoiceEngine | null>(null);
   const latest = useRef({ ask, language, sarvamWorks });
   useEffect(() => {
     latest.current = { ask, language, sarvamWorks };
@@ -38,13 +52,19 @@ export function useVoice({ hasSarvam, ask }: { hasSarvam: boolean; ask: (text: s
   }, []);
   useEffect(() => () => run.current?.abort(), []);
 
+  const close = useCallback(() => {
+    stop();
+    setIsOpen(false);
+    setProblem(null);
+    setNote("");
+  }, [stop]);
+
   /** Runs one conversation, or one reply that is read aloud. A new one ends the one before. */
   const begin = useCallback(
     async (
       work: (engines: { sarvam: VoiceEngine | null; browser: VoiceEngine }, signal: AbortSignal) => Promise<void>,
     ) => {
-      stop();
-      setProblem("");
+      close();
       openAudio();
       const controller = new AbortController();
       run.current = controller;
@@ -52,111 +72,125 @@ export function useVoice({ hasSarvam, ask }: { hasSarvam: boolean; ask: (text: s
       const options = {
         signal,
         onLevel: (level: number) => meter.current?.style.setProperty("--level", level.toFixed(2)),
+        onListening: (opened?: MicrophoneInfo) => {
+          setPhase("listening");
+          setWords("");
+          setMicrophone(opened);
+          if (opened) void listMicrophones().then(setMicrophones);
+        },
+        onMuted: () => setNote("No sound comes from this microphone. Is it muted?"),
+        onWords: (text: string) => {
+          setWords(text);
+          setNote("");
+        },
         onSpoken: () => setPhase("thinking"),
       };
-      const browser = browserVoice({ ...options, language: latest.current.language, onWords: setWords });
-      const sarvam = latest.current.sarvamWorks && canUseMicrophone() ? sarvamVoice(options) : null;
+      const browser = browserVoice({ ...options, language: latest.current.language });
+      const sarvam =
+        latest.current.sarvamWorks && canUseMicrophone()
+          ? sarvamVoice({ ...options, microphoneId: localStorage.getItem(MICROPHONE) ?? "" })
+          : null;
       try {
         await work({ sarvam, browser }, signal);
       } catch (error) {
-        if (!signal.aborted) setProblem(explain(error));
+        if (!signal.aborted) setProblem(problemOf(error));
       }
       if (run.current === controller) stop(); // Also closes the microphone.
     },
-    [stop],
+    [close, stop],
   );
 
   /** Uses Sarvam. If it fails, the browser takes over, for the rest of the visit. */
   const either = useCallback(
     async <T>(
-      sarvam: VoiceEngine | null,
+      { sarvam, browser }: { sarvam: VoiceEngine | null; browser: VoiceEngine },
       signal: AbortSignal,
       use: (engine: VoiceEngine) => Promise<T>,
-      spare: () => Promise<T>,
+      takesOver = "",
     ) => {
-      if (!sarvam || !latest.current.sarvamWorks) return spare();
-      try {
-        return await use(sarvam);
-      } catch (error) {
-        if (signal.aborted || isAboutMicrophone(error)) throw error;
-        latest.current.sarvamWorks = false;
-        setSarvamWorks(false);
-        setProblem("Genie's own voice is not available right now, so this is your browser's.");
-        return spare();
+      if (sarvam && latest.current.sarvamWorks) {
+        engine.current = sarvam;
+        try {
+          return await use(sarvam);
+        } catch (error) {
+          if (signal.aborted || isAboutMicrophone(error)) throw error;
+          latest.current.sarvamWorks = false;
+          setSarvamWorks(false);
+          setNote(`Genie's own voice is not available right now, so this is your browser's.${takesOver}`);
+        }
       }
+      engine.current = browser;
+      return use(browser);
     },
     [],
   );
 
-  /** Starts to listen. With `said`, that is the first thing the user said. */
-  const talk = useCallback(
-    (said?: string) =>
-      begin(async ({ sarvam, browser }, signal) => {
+  const converse = useCallback(
+    (said: string | undefined, onScreen: boolean) =>
+      begin(async (engines, signal) => {
+        setIsOpen(onScreen);
         for (let text = said; !signal.aborted; text = undefined) {
           if (!text) {
-            setPhase("listening");
-            text = await either(
-              sarvam,
-              signal,
-              (engine) => engine.listen(),
-              async () => {
-                if (!canRecognise()) throw new Error("No speech recognition");
-                setPhase("listening");
-                return browser.listen();
-              },
-            );
+            setPhase("opening");
+            text = await either(engines, signal, (engine) => engine.listen(), " Say it once more.");
           }
-          if (!text) return setProblem("Genie didn't hear anything. Tap Talk to go on.");
+          if (!text) return setProblem(SILENCE);
           setPhase("thinking");
-          const reply = await latest.current.ask(text);
+          const [reply] = await Promise.all([
+            latest.current.ask(text),
+            onScreen &&
+              new Promise((done) => setTimeout(done, READ_MS)).then(() => !signal.aborted && setIsOpen(false)),
+          ]);
           if (!reply || signal.aborted) return; // The chat says what went wrong.
           setPhase("talking");
-          await either(
-            sarvam,
-            signal,
-            (engine) => engine.speak(reply),
-            () => browser.speak(reply),
-          );
+          setWords("");
+          await either(engines, signal, (engine) => engine.speak(reply));
         }
       }),
     [begin, either],
   );
 
+  /** Opens the screen and listens. */
+  const open = useCallback(() => converse(undefined, true), [converse]);
+  /** Goes on in the chat, where the food and the bill can be seen. With `said`, that is what the user said. */
+  const talk = useCallback((said?: string) => converse(said, false), [converse]);
   /** Reads one reply aloud, without a conversation. */
   const read = useCallback(
-    (text: string) =>
-      begin(({ sarvam, browser }, signal) =>
-        either(
-          sarvam,
-          signal,
-          (engine) => engine.speak(text),
-          () => browser.speak(text),
-        ),
-      ),
+    (text: string) => begin((engines, signal) => either(engines, signal, (engine) => engine.speak(text))),
     [begin, either],
+  );
+
+  const pickMicrophone = useCallback(
+    (id: string) => {
+      localStorage.setItem(MICROPHONE, id);
+      void open();
+    },
+    [open],
   );
 
   return {
     phase,
-    problem,
+    isOpen,
     words,
+    problem,
+    note,
     meter,
     canTalk,
+    open,
+    close,
     talk,
     read,
     stop,
+    /** The sentence is complete: no need to wait for the pause. */
+    finish: () => engine.current?.finish(),
+    microphone,
+    microphones,
+    pickMicrophone,
     language,
-    setLanguage,
+    setLanguage: (language: VoiceLanguage) => {
+      latest.current.language = language; // For a conversation that starts right now.
+      setLanguage(language);
+    },
     needsLanguage: !sarvamWorks,
   };
-}
-
-const isAboutMicrophone = (error: unknown) =>
-  error instanceof DOMException && ["NotAllowedError", "NotFoundError", "NotReadableError"].includes(error.name);
-
-function explain(error: unknown): string {
-  if (!isAboutMicrophone(error)) return "Voice is not available right now. You can type instead.";
-  return (error as DOMException).name === "NotAllowedError"
-    ? "Allow the microphone in your browser to talk to Genie."
-    : "Genie can't use your microphone. Check that it is connected and not in use by another app.";
 }

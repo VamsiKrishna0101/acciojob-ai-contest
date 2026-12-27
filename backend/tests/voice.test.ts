@@ -45,8 +45,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("voice", () => {
   });
   const listen = (audio: Buffer = tone()) =>
     request(app).post("/api/voice/listen").auth(token, { type: "bearer" }).type("audio/wav").send(audio);
-  const speak = (text: string) =>
-    request(app).post("/api/voice/speak").auth(token, { type: "bearer" }).send({ text });
+  const isOn = async () => (await request(app).get("/api/voice").auth(token, { type: "bearer" })).body;
+  const speak = (text: string) => request(app).post("/api/voice/speak").auth(token, { type: "bearer" }).send({ text });
 
   it("writes Hindi the way people type it, and knows the dishes", async () => {
     sarvam.script = [{ transcript: " Kuch teekha chahiye. ", language_code: "hi-IN", language_probability: 0.99 }];
@@ -95,11 +95,26 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("voice", () => {
     expect(body).toEqual({ error: { code: "VOICE_UNAVAILABLE", message: "The voice service did not answer." } });
     expect(log.mock.calls.join()).toContain("the credit is used up");
     expect(log.mock.calls.join()).not.toContain("secret-key");
+
+    // From now on the web app uses the browser's voice, until Sarvam works again.
+    expect(await isOn()).toEqual({ sarvam: false });
+    sarvam.failWith = undefined;
+    await speak("Hello").expect(200);
+    expect(await isOn()).toEqual({ sarvam: true });
     log.mockRestore();
   });
 
+  it("reads the words so far a limited number of times, so the sentence itself always gets through", async () => {
+    const preview = () =>
+      request(app).post("/api/voice/preview").auth(token, { type: "bearer" }).type("audio/wav").send(tone());
+    sarvam.script = [{ transcript: "Kuch teekha" }];
+    expect((await preview().expect(200)).body).toEqual({ text: "Kuch teekha" });
+    const statuses = await Promise.all(Array.from({ length: 16 }, async () => (await preview()).status));
+    expect(statuses).toContain(429);
+    await listen().expect(200);
+  });
+
   it("is off without a key", async () => {
-    const isOn = async () => (await request(app).get("/api/voice").auth(token, { type: "bearer" })).body;
     expect(await isOn()).toEqual({ sarvam: true });
     env.SARVAM_API_KEY = "";
     expect(await isOn()).toEqual({ sarvam: false });
