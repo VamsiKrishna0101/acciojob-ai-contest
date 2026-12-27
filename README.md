@@ -249,6 +249,14 @@ The first two also run in GitHub Actions on every push.
    database is not complete.
 3. **Web app:** on [Vercel](https://vercel.com), import this repository, set the root directory to `frontend`, and add
    `BACKEND_URL` with the Render address, without a slash at the end.
+4. **Check it:** this gets a test token, orders a dish through MCP, talks to Genie and says what works. Voice and chat fail
+   here if a key is missing.
+
+   ```
+   node check-live.mjs https://<your backend>.onrender.com https://<your web app>.vercel.app
+   ```
+
+The page *Connect* in the web app shows the MCP address of the deployed backend by itself.
 
 Render's free plan sleeps after 15 minutes without traffic, and the next request then takes about a minute.
 
