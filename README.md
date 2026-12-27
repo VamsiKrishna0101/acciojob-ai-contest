@@ -128,6 +128,9 @@ GEMINI_API_KEY=your-key
 It starts its own database and opens http://localhost:3000. On the login page, **Try it without an account** gives you a
 ready test user. Press Ctrl+C to stop. Your orders are still there the next time.
 
+To update, run `git pull` and `node start.mjs` again. It takes the place of a Genie that is still running, prints the
+version, and says if GitHub has a newer one.
+
 ### Run it by hand, for development
 
 You need Node 22+, a Postgres database, and a key for an LLM. The default is Gemini. Any OpenAI-compatible API works.

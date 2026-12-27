@@ -36,13 +36,19 @@ function run(command, args, options) {
     child.stdout.on("data", (text) => (output += text));
     child.stderr.on("data", (text) => (output += text));
     child.on("error", reject);
-    child.on("exit", (code) => (code === 0 ? resolve(output.trim()) : reject(new Error(`${args.join(" ")} failed:\n${output}`))));
+    child.on("exit", (code) =>
+      code === 0 ? resolve(output.trim()) : reject(new Error(`${args.join(" ")} failed:\n${output}`)),
+    );
   });
 }
 
 const node = (args, options) => run(process.execPath, args, options);
+// --no-save: a changed package-lock.json would block the next git pull.
 const install = (cwd, ...packages) =>
-  run("npm", ["install", "--include=dev", "--no-audit", "--no-fund", ...packages], { cwd, shell: WINDOWS });
+  run("npm", ["install", "--no-save", "--include=dev", "--no-audit", "--no-fund", ...packages], {
+    cwd,
+    shell: WINDOWS,
+  });
 
 async function step(text, work) {
   const from = Date.now();
@@ -52,14 +58,57 @@ async function step(text, work) {
   return result;
 }
 
-function checkPort(port) {
-  return new Promise((resolve, reject) => {
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function isFree(port) {
+  return new Promise((resolve) => {
     const server = createServer();
-    server.once("error", () =>
-      reject(new Error(`Port ${port} is in use. Close the program that uses it and try again.`)),
-    );
-    server.listen(port, () => server.close(resolve));
+    server.once("error", () => resolve(false));
+    server.listen(port, () => server.close(() => resolve(true)));
   });
+}
+
+/** Our web app and our MCP server, known by what they answer. Other programs are left alone. */
+const isGenie = (port) =>
+  fetch(`http://localhost:${port}${port === WEB_PORT ? "/login" : "/mcp"}`)
+    .then((response) => response.text())
+    .then((text) => /Genie by Twiggy|A valid bearer token is required/.test(text))
+    .catch(() => false);
+
+/** The id of the program that listens on a port. */
+async function findProgram(port) {
+  if (!WINDOWS) return Number(await run("lsof", ["-t", `-iTCP:${port}`, "-sTCP:LISTEN"]));
+  const list = await run("netstat", ["-ano"]);
+  return Number(list.match(new RegExp(`TCP\\s+\\S+:${port}\\s+\\S+:0\\s+\\S+\\s+(\\d+)`))?.[1]);
+}
+
+/** A Genie that still runs in another window would go on showing its old version. This one takes its place. */
+async function replaceOldGenie() {
+  for (const port of [API_PORT, WEB_PORT]) {
+    if (await isFree(port)) continue;
+    if (!(await isGenie(port)))
+      throw new Error(`Port ${port} is in use. Close the program that uses it and try again.`);
+    const program = await findProgram(port).catch(() => 0);
+    if (!program)
+      throw new Error("An older Genie is still running in another window. Close that window and try again.");
+    console.log("An older Genie was still running. Stopping that one first.");
+    process.kill(program);
+    // Its own start.mjs notices this, and also stops the other server and the database.
+    const isGone = async () =>
+      (await isFree(WEB_PORT)) && (await isFree(API_PORT)) && !existsSync(join(LOCAL, "database/postmaster.pid"));
+    for (let i = 0; i < 20 && !(await isGone()); i++) await pause(250);
+  }
+}
+
+/** What runs here, and if GitHub has something newer. */
+async function readVersion() {
+  const git = (...args) => run("git", args, { cwd: ROOT, env: { GIT_TERMINAL_PROMPT: "0" }, timeout: 15_000 });
+  const version = await git("log", "-1", "--format=%h, %s").catch(() => "");
+  const isOld = await git("fetch", "--quiet")
+    .then(() => git("rev-list", "--count", "HEAD..@{upstream}"))
+    .then((missing) => Number(missing) > 0)
+    .catch(() => false); // No internet, or not a clone.
+  return { version, isOld };
 }
 
 /** Editors and terminals on Windows also save text as UTF-16, or with an invisible mark in front. */
@@ -128,7 +177,7 @@ async function waitFor(url) {
   for (let i = 0; i < 120; i++) {
     const response = await fetch(url).catch(() => null);
     if (response?.ok) return;
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await pause(500);
   }
   throw new Error(`${url} did not answer.`);
 }
@@ -154,7 +203,8 @@ process.on("SIGTERM", () => stop(0));
 try {
   if (Number(process.versions.node.split(".")[0]) < 22)
     throw new Error("Please install Node 22 or newer: https://nodejs.org");
-  await Promise.all([checkPort(API_PORT), checkPort(WEB_PORT)]);
+  await replaceOldGenie();
+  const reading = readVersion();
   const settings = readSettings();
   mkdirSync(LOCAL, { recursive: true });
   writeFileSync(join(LOCAL, "package.json"), '{ "private": true }');
@@ -164,10 +214,7 @@ try {
   );
   const DATABASE_URL = settings.DATABASE_URL || (await step("Starting the database", startDatabase));
   await step("Preparing restaurants, dishes and the web app", () =>
-    Promise.all([
-      setUpDatabase(DATABASE_URL),
-      node(["node_modules/next/dist/bin/next", "build"], { cwd: FRONTEND }),
-    ]),
+    Promise.all([setUpDatabase(DATABASE_URL), node(["node_modules/next/dist/bin/next", "build"], { cwd: FRONTEND })]),
   );
 
   const backend = { cwd: BACKEND, env: { ...settings, DATABASE_URL, PORT: String(API_PORT) } };
@@ -182,7 +229,10 @@ try {
   for (const server of servers) server.on("exit", () => stop(1));
   await Promise.all([waitFor(`http://localhost:${API_PORT}/health`), waitFor(`http://localhost:${WEB_PORT}/login`)]);
 
+  const { version, isOld } = await reading;
   console.log(`\nGenie is ready: http://localhost:${WEB_PORT}`);
+  if (version) console.log(`Version:        ${version}`);
+  if (isOld) console.log("                GitHub has a newer one. Press Ctrl+C, run git pull, and start again.");
   console.log(`MCP server:     http://localhost:${API_PORT}/mcp`);
   console.log(
     settings.DATABASE_URL

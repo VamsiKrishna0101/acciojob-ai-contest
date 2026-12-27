@@ -74,14 +74,20 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      # Twice: the second one takes the place of the first, like after a git pull with the old window still open.
       - run: |
-          node start.mjs > start.log 2>&1 &
-          for i in $(seq 240); do
-            grep -q "Genie is ready" start.log && break
-            kill -0 $! 2>/dev/null || break
-            sleep 1
+          for log in first.log second.log; do
+            node start.mjs > $log 2>&1 &
+            for i in $(seq 240); do
+              grep -q "Genie is ready" $log && break
+              kill -0 $! 2>/dev/null || break
+              sleep 1
+            done
+            cat $log
+            grep -q "Genie is ready" $log
           done
-          cat start.log
+          grep -q "Stopping that one first" second.log
           curl -sf http://localhost:3000/login > /dev/null
           curl -sf -X POST http://localhost:4000/api/eval/token -H "Content-Type: application/json" \
             -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}' | grep -q '"token"'
+          git diff --exit-code # A changed file would block the next git pull.
