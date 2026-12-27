@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import request from "supertest";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.js";
 import { db, pool } from "../src/db/client.js";
 import { dishes, orderEvents, orderPreviews, orders, restaurants } from "../src/db/schema.js";
@@ -284,8 +284,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("API", () => {
       const hourAgo = Date.now() - 3_600_000;
       await db.update(orderEvents).set({ createdAt: new Date(hourAgo - 1000) }).where(eq(orderEvents.orderId, id));
       await db.update(orders).set({ nextStatusAt: new Date(hourAgo) }).where(eq(orders.id, id));
-      const order = (await user("get", `/orders/${id}`)).body;
-      expect(order.status).toBe("DELIVERED");
+      // If another test file is moving this order at the same moment, it is ready a moment later.
+      const order = await vi.waitFor(async () => {
+        const { body } = await user("get", `/orders/${id}`);
+        expect(body.status).toBe("DELIVERED");
+        return body;
+      });
       expect(order.history.map((h: any) => h.status)).toEqual([
         "PLACED",
         "ACCEPTED",
