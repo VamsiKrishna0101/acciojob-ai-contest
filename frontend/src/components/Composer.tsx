@@ -43,7 +43,7 @@ export function Composer({
       }}
       className="w-full"
     >
-      {(voice.problem || voice.note) && (
+      {voice.phase === "off" && (voice.problem || voice.note) && (
         <p role="alert" className="mb-2 px-2">
           {voice.problem ? `${voice.problem.title.join(" ")}. Tap Talk to go on.` : voice.note}
         </p>

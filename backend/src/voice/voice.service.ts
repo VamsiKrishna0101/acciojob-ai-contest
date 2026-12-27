@@ -16,21 +16,18 @@ const REASONS: Record<number, string> = {
   429: "too many requests, or the credit is used up",
 };
 
-/** After Sarvam refused the key or the credit, the browser's voice is used for this long. */
+/** When Sarvam does not work, the browser's voice is used for this long. */
 const OFF_MS = 10 * 60_000;
 let offUntil = 0;
 
 export const isReady = () => Boolean(env.SARVAM_API_KEY) && Date.now() > offUntil;
+export const switchOff = () => void (offUntil = Date.now() + OFF_MS);
 
-/** Asks for one word when the server starts, so a key that doesn't work costs nobody their first sentence. */
-export async function tryKey(): Promise<void> {
-  if (env.SARVAM_API_KEY) await write("namaste", "hi-IN");
-}
-
-/** What was said, in the letters people would type it in: "kuch teekha chahiye". Empty if nothing was. */
-export async function listen(recording: Buffer, format: "wav" | "mp3" = "wav"): Promise<string> {
+/** What was said, in the letters people would type it in: "kuch teekha chahiye". Empty if nothing was. Takes WAV. */
+export async function listen(recording: Buffer): Promise<string> {
   const form = new FormData();
-  form.append("file", new Blob([new Uint8Array(recording)]), `speech.${format}`);
+  // Sarvam refuses a file that doesn't say what it is.
+  form.append("file", new Blob([new Uint8Array(recording)], { type: "audio/wav" }), "speech.wav");
   form.append("model", "saaras:v4");
   form.append("mode", "translit");
   form.append("language_code", "unknown");
@@ -47,15 +44,16 @@ export async function listen(recording: Buffer, format: "wav" | "mp3" = "wav"): 
   return script ? write(text, script) : text;
 }
 
-/** Genie's reply as MP3. */
-export async function speak(reply: string): Promise<Buffer> {
+/** Genie's reply as MP3, or as bare samples at 16 kHz. */
+export async function speak(reply: string, format: "mp3" | "linear16" = "mp3"): Promise<Buffer> {
   const { text, code, voice, isHinglish } = toSpokenText(reply);
   const response = await callSarvam("text-to-speech/stream", {
     text: isHinglish ? await write(text, code) : text,
     language_code: code,
     model: "bulbul:v4-flash",
     speaker: voice,
-    output_audio_codec: "mp3",
+    output_audio_codec: format,
+    ...(format === "linear16" && { speech_sample_rate: 16_000 }),
   });
   return Buffer.from(await response.arrayBuffer());
 }
@@ -87,12 +85,15 @@ async function callSarvam(path: string, body: FormData | object): Promise<Respon
     offUntil = 0;
     return response;
   }
-  if (response instanceof Response && [401, 402, 403].includes(response.status)) offUntil = Date.now() + OFF_MS;
+  if (response instanceof Response && [401, 402, 403].includes(response.status)) switchOff();
 
-  const reason =
+  const [reason, details] =
     response instanceof Response
-      ? `${REASONS[response.status] ?? "it refused the request"} (${response.status} ${(await response.text()).slice(0, 300)})`
-      : `it cannot be reached (${response.message})`;
-  console.error(`Sarvam, ${path}: ${reason}`);
-  throw new AppError(502, "VOICE_UNAVAILABLE", "The voice service did not answer.");
+      ? [
+          REASONS[response.status] ?? "it refused the request",
+          `${response.status} ${(await response.text()).slice(0, 300)}`,
+        ]
+      : ["it cannot be reached", response.message];
+  console.error(`Sarvam, ${path}: ${reason} (${details})`);
+  throw new AppError(502, "VOICE_UNAVAILABLE", `Sarvam doesn't work right now: ${reason}.`);
 }

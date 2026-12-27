@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ApiError } from "../api";
 import { browserVoice, canRecognise, type VoiceLanguage } from "./browserVoice";
 import { openAudio, type VoiceEngine } from "./engine";
 import { listMicrophones, type MicrophoneInfo } from "./microphone";
-import { isAboutMicrophone, problemOf, SILENCE, type Problem } from "./problems";
+import { isAboutMicrophone, problemOf, shortName, silence, type Problem } from "./problems";
 import { canUseMicrophone, sarvamVoice } from "./sarvamVoice";
 
 /** Whose turn it is. "opening": the browser may be asking for the microphone. "off": there is no conversation by voice. */
@@ -30,6 +31,8 @@ export function useVoice({ hasSarvam, ask }: { hasSarvam: boolean; ask: (text: s
   const [problem, setProblem] = useState<Problem | null>(null);
   /** Something to know while it goes on. */
   const [note, setNote] = useState("");
+  /** The user has started to speak, and the words are not there yet. */
+  const [isHeard, setIsHeard] = useState(false);
   const [microphone, setMicrophone] = useState<MicrophoneInfo>();
   const [microphones, setMicrophones] = useState<MicrophoneInfo[]>([]);
   const [language, setLanguage] = useState<VoiceLanguage>("en-IN");
@@ -38,9 +41,9 @@ export function useVoice({ hasSarvam, ask }: { hasSarvam: boolean; ask: (text: s
   const meter = useRef<HTMLDivElement>(null);
   const run = useRef<AbortController | null>(null);
   const engine = useRef<VoiceEngine | null>(null);
-  const latest = useRef({ ask, language, sarvamWorks });
+  const latest = useRef({ ask, language, sarvamWorks, microphone });
   useEffect(() => {
-    latest.current = { ask, language, sarvamWorks };
+    latest.current = { ask, language, sarvamWorks, microphone };
   });
   useEffect(() => setCanTalk((sarvamWorks && canUseMicrophone()) || canRecognise()), [sarvamWorks]);
 
@@ -49,6 +52,7 @@ export function useVoice({ hasSarvam, ask }: { hasSarvam: boolean; ask: (text: s
     run.current = null;
     setPhase("off");
     setWords("");
+    setIsHeard(false);
   }, []);
   useEffect(() => () => run.current?.abort(), []);
 
@@ -79,11 +83,24 @@ export function useVoice({ hasSarvam, ask }: { hasSarvam: boolean; ask: (text: s
           if (opened) void listMicrophones().then(setMicrophones);
         },
         onMuted: () => setNote("No sound comes from this microphone. Is it muted?"),
+        onSwitched: (from: MicrophoneInfo, to: MicrophoneInfo) => {
+          setNote(
+            `No sound came from ${shortName(from.name)}, so Genie listens with ${shortName(to.name)} now. Speak again.`,
+          );
+        },
+        onSpeech: () => {
+          setIsHeard(true);
+          // The one that works is used the next time, too.
+          if (latest.current.microphone) localStorage.setItem(MICROPHONE, latest.current.microphone.id);
+        },
         onWords: (text: string) => {
           setWords(text);
           setNote("");
         },
-        onSpoken: () => setPhase("thinking"),
+        onSpoken: () => {
+          setPhase("thinking");
+          setIsHeard(false);
+        },
       };
       const browser = browserVoice({ ...options, language: latest.current.language });
       const sarvam =
@@ -116,7 +133,8 @@ export function useVoice({ hasSarvam, ask }: { hasSarvam: boolean; ask: (text: s
           if (signal.aborted || isAboutMicrophone(error)) throw error;
           latest.current.sarvamWorks = false;
           setSarvamWorks(false);
-          setNote(`Genie's own voice is not available right now, so this is your browser's.${takesOver}`);
+          const reason = error instanceof ApiError ? error.message : "Genie's own voice doesn't work right now.";
+          setNote(`${reason} So this is your browser's voice.${takesOver}`);
         }
       }
       engine.current = browser;
@@ -134,7 +152,7 @@ export function useVoice({ hasSarvam, ask }: { hasSarvam: boolean; ask: (text: s
             setPhase("opening");
             text = await either(engines, signal, (engine) => engine.listen(), " Say it once more.");
           }
-          if (!text) return setProblem(SILENCE);
+          if (!text) return setProblem(silence(latest.current.microphone?.name));
           setPhase("thinking");
           if (onScreen) {
             await new Promise((done) => setTimeout(done, READ_MS));
@@ -174,7 +192,7 @@ export function useVoice({ hasSarvam, ask }: { hasSarvam: boolean; ask: (text: s
     isOpen,
     words,
     problem,
-    note,
+    note: isHeard ? "I can hear you." : note,
     meter,
     canTalk,
     open,

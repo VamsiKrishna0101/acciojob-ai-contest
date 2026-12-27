@@ -22,6 +22,7 @@ export function browserVoice({
   language,
   onLevel,
   onListening,
+  onSpeech,
   onWords,
   onSpoken,
 }: BrowserOptions): VoiceEngine {
@@ -39,7 +40,10 @@ export function browserVoice({
         finish = () => recogniser.stop();
         recogniser.onstart = () => onListening();
         // It doesn't tell how loud the user is, only that they speak.
-        recogniser.onspeechstart = () => onLevel(0.5);
+        recogniser.onspeechstart = () => {
+          onLevel(0.5);
+          onSpeech();
+        };
         recogniser.onspeechend = () => onLevel(0);
         recogniser.onresult = (event: any) => {
           text = Array.from(event.results as any[], (result) => result[0].transcript).join("");

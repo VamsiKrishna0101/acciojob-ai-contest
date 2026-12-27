@@ -4,10 +4,13 @@ export interface Problem {
   text: string;
 }
 
-export const SILENCE: Problem = {
+export const silence = (microphone?: string): Problem => ({
   title: ["Didn't", "hear you"],
-  text: "No words arrived. Come closer, or check that your microphone isn't muted.",
-};
+  text: `No words arrived${microphone ? ` from ${shortName(microphone)}` : ""}. Come closer, or check that it isn't muted.`,
+});
+
+/** "Default - Microphone Array (Realtek(R) Audio)" is "Microphone Array". */
+export const shortName = (microphone: string) => microphone.replace(/^Default - /, "").replace(/ \(.*$/, "");
 
 /** Another voice service would not help with these. */
 export const isAboutMicrophone = (error: unknown) =>

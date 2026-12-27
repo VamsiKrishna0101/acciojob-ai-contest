@@ -6,6 +6,8 @@ const sarvam = await startFakeSarvam();
 process.env.SARVAM_BASE_URL = sarvam.url;
 process.env.SARVAM_API_KEY = "secret-key";
 const { createApp } = await import("../src/app.js");
+const { tryVoice } = await import("../src/voice/voice.try.js");
+const { isWav } = await import("../src/voice/voice.types.js");
 const { toSpokenText } = await import("../src/voice/voice.text.js");
 const { env } = await import("../src/env.js");
 const { pool } = await import("../src/db/client.js");
@@ -88,18 +90,38 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("voice", () => {
     expect(sarvam.requests[2]!.body).toMatchObject({ text: "Shall I place it?", language_code: "en-IN" });
   });
 
-  it("says so when Sarvam fails, without its details or the key", async () => {
+  it("says why Sarvam fails, without its details or the key", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     sarvam.failWith = 402;
     const { body } = await speak("Hello").expect(502);
-    expect(body).toEqual({ error: { code: "VOICE_UNAVAILABLE", message: "The voice service did not answer." } });
-    expect(log.mock.calls.join()).toContain("the credit is used up");
+    expect(body).toEqual({
+      error: { code: "VOICE_UNAVAILABLE", message: "Sarvam doesn't work right now: the credit is used up." },
+    });
+    expect(log.mock.calls.join()).toContain("the credit is used up (402");
     expect(log.mock.calls.join()).not.toContain("secret-key");
 
     // From now on the web app uses the browser's voice, until Sarvam works again.
     expect(await isOn()).toEqual({ sarvam: false });
     sarvam.failWith = undefined;
     await speak("Hello").expect(200);
+    expect(await isOn()).toEqual({ sarvam: true });
+    log.mockRestore();
+  });
+
+  it("tries itself when the server starts, with a file like the ones from a microphone", async () => {
+    sarvam.script = [{ transcript: "Namaste" }];
+    expect(await tryVoice("Namaste")).toBe("Namaste");
+    const [spoken, heard] = sarvam.requests.filter(({ path }) => path !== "/transliterate");
+    expect(spoken!.body).toMatchObject({ output_audio_codec: "linear16", speech_sample_rate: 16_000 });
+    expect(isWav(Buffer.from(await heard!.body.file.arrayBuffer()))).toBe(true);
+
+    // It refuses recordings, for whatever reason: then nobody should speak to it.
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    sarvam.failWith = 400;
+    await expect(tryVoice("Namaste")).rejects.toThrow("it refused the request");
+    expect(await isOn()).toEqual({ sarvam: false });
+    sarvam.failWith = undefined;
+    await tryVoice("Namaste");
     expect(await isOn()).toEqual({ sarvam: true });
     log.mockRestore();
   });

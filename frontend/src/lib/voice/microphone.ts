@@ -4,8 +4,8 @@ import { toWav } from "./wav";
 
 const MAX_SECONDS = 28; // Sarvam takes up to 30.
 const GIVE_UP_SECONDS = 8;
-/** Seconds kept from before the first loud moment, or the first word would be cut. */
-const LEAD_SECONDS = 0.6;
+/** Seconds kept from before the first loud moment, or a soft first word would be cut. */
+const LEAD_SECONDS = 1.2;
 const START_SECONDS = 5;
 const MUTED_SECONDS = 3;
 /** Levels below these are no sound at all, and nothing that could be a voice. */
@@ -28,9 +28,10 @@ export interface Microphone extends MicrophoneInfo {
   record: (onSpeech: (soFar: () => Blob) => void) => Promise<Take | null>;
   /** Ends the sentence now. */
   finish: () => void;
+  close: () => void;
 }
 
-/** Stays open until `signal` aborts, so nothing is lost between two sentences. */
+/** Stays open until it is closed or `signal` aborts, so nothing is lost between two sentences. */
 export async function openMicrophone(
   id: string,
   { signal, onLevel, onMuted }: { signal: AbortSignal; onLevel: (level: number) => void; onMuted: () => void },
@@ -121,7 +122,7 @@ export async function openMicrophone(
       };
     });
 
-  return { id: track.getSettings().deviceId ?? "", name: track.label, record, finish: () => finish() };
+  return { id: track.getSettings().deviceId ?? "", name: track.label, record, finish: () => finish(), close };
 }
 
 /** Without an id, it is the one that the computer uses by default. */

@@ -82,7 +82,8 @@ order, with a valid id. It can't prove that a person said yes; that is up to the
 Voice is a layer around the chat, not a second agent:
 
 1. **Listen.** The browser records until the user pauses for about a second. It compares the sound with the noise in the
-   room (`frontend/src/lib/voice/speech.ts`), so a weak microphone is heard and a fan does not keep it waiting. The
+   room (`frontend/src/lib/voice/speech.ts`), so a weak microphone is heard and a fan does not keep it waiting. Some
+   laptops take out all noise, and then a quiet room is no sound at all. The
    recording goes to the backend, which has the Sarvam key. While the user speaks, the recording so far is read about
    once a second, so the words appear on the screen. These previews have a small limit of their own and may fail: only
    the whole sentence counts.
@@ -96,8 +97,10 @@ Voice is a layer around the chat, not a second agent:
 5. **Listen again**, until the user taps Stop or says nothing. The first sentence has a screen of its own. After that,
    Genie listens in a bar below the chat, because a yes needs the bill in view.
 
-When something is wrong with the microphone, the screen stays open, says what to do, and offers another microphone. When
-Sarvam refuses the key or the credit, the backend notices at the start and the web app uses the browser's voice at once.
+When something is wrong with the microphone, the screen stays open, says what to do, and offers another microphone. If no
+sound at all comes from one, Genie goes on to the next. When the backend starts, it speaks to Sarvam and sends the sound
+back as a recording (`backend/src/voice/voice.try.ts`). If any part of that fails, the web app uses the browser's voice at
+once. If Sarvam fails later, the screen says why before the browser's voice takes over.
 
 A misheard word can't order anything by accident. The user sees and hears the preview first, and only a clear yes right
 after it counts.

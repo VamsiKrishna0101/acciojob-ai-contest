@@ -52,15 +52,16 @@ Then Genie listens again, now below the chat, so the dishes and the bill stay in
 dish to choose it. One tap is enough for a whole order. Yellow is
 your turn, black is Genie's. *Answer* interrupts it, *Stop* or a silence ends the conversation.
 
-- **A microphone that doesn't work says why:** blocked, muted, in use by another app, or not found. You can try again or
-  pick another one on the same screen.
+- **You see that Genie hears you:** "I can hear you" appears at your first word, and your words follow a moment later.
+- **A microphone that doesn't work says why:** blocked, muted, in use by another app, or not found. If no sound comes
+  from one, Genie goes on to the next. You can also try again or pick another one on the same screen.
 - **Sarvam hears and speaks** (Saaras v4 and Bulbul v4), because it is made for Indian languages and for mixing them
   with English. Gemini stays the brain. Sarvam also gets the names of all 46 dishes, so it knows what to expect.
 - **Talking is not a shortcut around the rules.** Speech becomes a normal chat message, so there is the same preview, the
   same check of diet and limits, and the same need for a clear yes. "Haan, aur ek dosa" is not one.
 - **More languages:** a full sentence in Bengali, Gujarati, Kannada, Punjabi, Tamil or Telugu gets its answer in that
   language. To order there, say "OK".
-- **A spare voice:** without a Sarvam key, or if Sarvam fails, the browser's own voice takes over.
+- **A spare voice:** without a Sarvam key, or if Sarvam fails, the browser's own voice takes over, and the screen says why.
 
 Put the key ([sarvam.ai](https://dashboard.sarvam.ai), it comes with free credit) in `.env`, and `node start.mjs` tries
 it and says if it works:
@@ -232,9 +233,9 @@ working after 10 minutes or when anything in the order changes.
 
 | Command | What it checks |
 |---|---|
-| `npm test` in `backend` | 152 tests: guardrails, API, voice, replies that break off, MCP with two client versions, and the agent with a scripted LLM that obeys attackers. Set `TEST_DATABASE_URL` to a separate, throwaway Postgres, or the integration tests are skipped |
-| `npm test` in `frontend` | 27 test runs, 24 on a laptop and 3 on a phone: a full order, the dishes Genie names for all 3,000 in the dataset, an order by voice with a recording as the microphone, a blocked microphone, weak and noisy microphones, two confirmations, spending limit, group order, browsing, cancelling, login. Needs `npm run build` and a migrated, seeded `TEST_DATABASE_URL` |
-| `npm run voice:check` in `backend` | The voice with the real Sarvam: it says a sentence and listens to itself. Costs a few paise |
+| `npm test` in `backend` | 153 tests: guardrails, API, voice, replies that break off, MCP with two client versions, and the agent with a scripted LLM that obeys attackers. Set `TEST_DATABASE_URL` to a separate, throwaway Postgres, or the integration tests are skipped |
+| `npm test` in `frontend` | 30 test runs, 27 on a laptop and 3 on a phone: a full order, the dishes Genie names for all 3,000 in the dataset, an order by voice with a recording as the microphone, a blocked microphone, one without sound, weak and noisy ones, a voice service that fails, two confirmations, spending limit, group order, browsing, cancelling, login. Needs `npm run build` and a migrated, seeded `TEST_DATABASE_URL` |
+| `npm run voice:check` in `backend` | The voice with the real Sarvam: it says a sentence, sends it like a microphone would, and shows what it heard. Costs a few paise |
 | `npm run evals` in `backend` | The 40 sample intents with the real LLM. Needs the backend running. Takes about 30 minutes, to stay within Gemini's free 15 requests a minute; with a paid key, set `EVAL_REQUESTS_PER_MINUTE=300`. Add `-- --only 1,5` for a few |
 
 The first two also run in GitHub Actions on every push.

@@ -95,12 +95,60 @@ test("a microphone that doesn't work says why, and can be tried again", async ({
   await expect(microphones.locator("option:checked")).toHaveText("Fake Audio Input 2");
 });
 
+test("goes on to the next microphone when no sound comes from the first", async ({ page }) => {
+  await page.addInitScript(() => {
+    const open = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = async (wanted) => {
+      const stream = await open(wanted);
+      if ((wanted!.audio as MediaTrackConstraints).deviceId) return stream;
+      const { stream: silent } = new AudioContext().createMediaStreamDestination();
+      Object.defineProperty(silent.getAudioTracks()[0], "label", { value: stream.getAudioTracks()[0]!.label });
+      return silent;
+    };
+  });
+  await page.route("**/api/voice/{preview,listen}", (route) => route.fulfill({ json: { text: "" } }));
+  const screen = await openScreen(page);
+  await expect(screen.getByText("No sound comes from this microphone. Is it muted?")).toBeVisible();
+  await expect(screen.getByText(/so Genie listens with Fake Audio Input 1 now/)).toBeVisible({ timeout: 12_000 });
+  await expect(screen.getByText("I can hear you.")).toBeVisible();
+  await expect(screen.getByRole("combobox", { name: "Microphone" }).locator("option:checked")).toHaveText(
+    "Fake Audio Input 1",
+  );
+});
+
+test("says why Sarvam doesn't work, and goes on with the browser's voice", async ({ page }) => {
+  await page.addInitScript(() => {
+    class Recogniser {
+      onstart = () => {};
+      onresult = (_: object) => {};
+      onend = () => {};
+      start() {
+        setTimeout(() => this.onstart(), 50);
+        setTimeout(() => this.onresult({ results: [[{ transcript: "Kuch spicy chahiye" }]] }), 1500);
+        setTimeout(() => this.onend(), 2000);
+      }
+      stop() {}
+      abort() {}
+    }
+    Object.assign(window, { SpeechRecognition: Recogniser, webkitSpeechRecognition: Recogniser });
+  });
+  const message = "Sarvam doesn't work right now: the credit is used up.";
+  await page.route("**/api/voice/{preview,listen}", (route) =>
+    route.fulfill({ status: 502, json: { error: { code: "VOICE_UNAVAILABLE", message } } }),
+  );
+  const screen = await openScreen(page);
+  await expect(screen.getByText(`${message} So this is your browser's voice. Say it once more.`)).toBeVisible();
+  await expect(screen.getByText("“Kuch spicy chahiye”")).toBeVisible();
+  await expect(page.getByRole("log", { name: "Conversation" }).getByText("Kuch spicy chahiye")).toBeVisible();
+});
+
 // How loud a microphone is, 0.04 seconds at a time: quiet, 2.5 seconds of speech, quiet.
 for (const [name, room, voice] of [
   ["a good microphone", 0.002, 0.08],
   ["a weak laptop microphone", 0.0008, 0.009],
   ["a fan", 0.015, 0.08],
   ["a loud room", 0.03, 0.12],
+  ["a laptop that takes out all noise", 0, 0.05],
 ] as const) {
   test(`hears where a sentence starts and ends with ${name}`, () => {
     const follow = followSpeech();

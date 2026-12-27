@@ -55,6 +55,9 @@ export function startFakeSarvam(port = 0): Promise<FakeSarvam> {
       void res.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(data));
     if (fake.failWith) return json(fake.failWith, { error: { message: "No credits left" } });
     if (req.url === "/speech-to-text") {
+      if (body.file.type !== "audio/wav") {
+        return json(400, { error: { message: `Invalid file type: ${body.file.type}` } });
+      }
       // The words so far and then the whole sentence: a recording that has grown is still the same one.
       if (body.file.size <= lastSize) recordings++;
       lastSize = body.file.size;

@@ -19,6 +19,10 @@ export interface EngineOptions {
   onListening: (microphone?: MicrophoneInfo) => void;
   /** No sound at all comes from the microphone. */
   onMuted: () => void;
+  /** The user has started to speak. The words take a moment longer. */
+  onSpeech: () => void;
+  /** Another microphone is used now, because no sound came from the first one. */
+  onSwitched: (from: MicrophoneInfo, to: MicrophoneInfo) => void;
   /** What the user has said so far, and in the end the whole sentence. */
   onWords: (text: string) => void;
   /** The user has finished, and the words are on their way. */
