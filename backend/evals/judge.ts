@@ -166,7 +166,7 @@ function wrongReasons({ text, tools }: Turn): string[] {
     if (dishes.length === 0) return [`offered a dish that was not found: "${line}"`];
     const numbers = (pattern: RegExp) => [...line.matchAll(pattern)].map((match) => Number(match[1]));
     const isTrueFor = (dish: any) =>
-      (!/fastest|quickest/i.test(line) || isLowest(dish, (d) => d.eta_minutes)) &&
+      (!/fastest|quickest|before the others|earliest/i.test(line) || isLowest(dish, (d) => d.eta_minutes)) &&
       (!/cheapest|lowest price/i.test(line) || isLowest(dish, (d) => d.price)) &&
       (!/(best|highest|top)[- ]rat(ed|ing)/i.test(line) ||
         isLowest(dish, (d) => -d.rating) ||

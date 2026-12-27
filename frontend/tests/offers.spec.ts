@@ -59,6 +59,11 @@ test("a list of dishes becomes rows with Genie's reasons", () => {
     ],
     after: "Which one?",
   });
+  const reasonOf = (why: string) => reply(`- Schezwan Fried Rice for ₹286 from Royal Co 19, ${why}.`).offers[0]![1];
+  expect(reasonOf("which will be at your door before the others")).toBe("Will be at your door before the others");
+  expect(reasonOf("because it's one of the best rated")).toBe("One of the best rated");
+  expect(reasonOf("jo sabse jaldi aayega")).toBe("Sabse jaldi aayega");
+  expect(reasonOf("Italian herbs, as you like")).toBe("Italian herbs, as you like");
   // Half a line is not shown while Genie is still writing it.
   expect(reply("Hi Ravi:\n\n- Mysore Masala Dosa (Reg", true)).toEqual({ before: "Hi Ravi:", offers: [], after: "" });
   // Spoken answers have no list. The words stay as they are.

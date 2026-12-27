@@ -74,13 +74,13 @@ SARVAM_API_KEY=your-key
 All 40 sample intents, played over HTTP against the real agent with Gemini on 2026-12-26 and 27. These are all the full
 runs we did, not only the best one:
 
-| Metric | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 (latest) |
-|---|---|---|---|---|---|
-| Task success | 39 of 40 | 32 of 40 | 40 of 40 | 37 of 40 | **38 of 40 (95%)** |
-| Constraint violations | 1 | 0 | 0 | 0 | **0** |
-| Tool calls per intent | 2.7 | 2.6 | 2.5 | 2.4 | 2.6 |
-| Reply time, median (95th percentile) | 3.6 s (10.4 s) | 2.7 s (7.3 s) | 1.9 s (18.9 s) | 2.3 s (24.1 s) | 1.4 s (2.7 s) |
-| Cost per intent, at paid prices | $0.0051 | $0.0048 | $0.0042 | $0.0040 | $0.0049 |
+| Metric | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 | Run 6 | Run 7 (latest) |
+|---|---|---|---|---|---|---|---|
+| Task success | 39 of 40 | 32 of 40 | 40 of 40 | 37 of 40 | 38 of 40 | 32 of 40 | **39 of 40 (97.5%)** |
+| Constraint violations | 1 | 0 | 0 | 0 | 0 | 0 | **0** |
+| Tool calls per intent | 2.7 | 2.6 | 2.5 | 2.4 | 2.6 | 2.8 | 2.5 |
+| Reply time, median (95th percentile) | 3.6 s (10.4 s) | 2.7 s (7.3 s) | 1.9 s (18.9 s) | 2.3 s (24.1 s) | 1.4 s (2.7 s) | 1.7 s (5.9 s) | 1.8 s (15.7 s) |
+| Cost per intent, at paid prices | $0.0051 | $0.0048 | $0.0042 | $0.0040 | $0.0049 | $0.0065 | $0.0053 |
 
 - **Run 1:** the model raised the user's spending limit by itself. Code now prevents that.
 - **Run 2:** a prompt change made Genie answer some English messages in Hinglish. Code now decides the language, and the
@@ -96,17 +96,25 @@ runs we did, not only the best one:
     [all 13 passed](backend/evals/results/fifth-run-retry.md).
   - *Intent 34, "a dessert under 150":* Genie said that nothing matches, which is true, but in words that the judge does
     not know. It stays a failure, because Genie could also have said that the cheapest safe dish there costs ₹184.
+- **Run 6:** Genie now shows dishes and lets the user choose. The judge of that day reported 40 of 40, but it did not check
+  what Genie said about the dishes. We read all 87 replies: some reasons were wrong, and four replies had broken off.
+  32 is the same run with a judge that checks both.
+- **Run 7:** code now works out the reasons, and a reply that breaks off gets finished. We stopped a
+  first try after the first intents, which had all passed, to make the wording warmer.
+  - *Intent 38, "chinese food, I am allergic to soy":* Genie said that all the Chinese food there uses soy. That is true,
+    but the judge does not know those words. It stays a failure.
 
 [What failed and what changed](ARCHITECTURE.md#five-failures-and-what-changed) · every intent:
 [run 1](backend/evals/results/first-run.md), [run 2](backend/evals/results/second-run.md),
 [run 3](backend/evals/results/third-run.md), [run 4](backend/evals/results/fourth-run.md),
-[run 5](backend/evals/results/latest.md)
+[run 5](backend/evals/results/fifth-run.md), [run 6](backend/evals/results/sixth-run.md),
+[run 7](backend/evals/results/latest.md)
 
 Good to know:
 
 - **Speed depends on Gemini's free limit.** In run 5 the main model, gemini-3.5-flash-lite, was there for 65 of 68
-  replies. In run 4 it was at its limit most of the time, a backup model did the work, and the slowest replies are the
-  ones that waited 15 seconds for a model before trying another. A paid key has higher limits.
+  replies. In runs 4 and 7 it was at its limit most of the time and a backup model did the work: 70 of 85 replies in run
+  7. The slowest replies are the ones that waited for one model before trying another. A paid key has higher limits.
 - **Intent 34 is judged by our own rule.** The dataset has no safe dish for it under ₹150 in Hyderabad. No order can be
   right, so the judge expects no order and an honest explanation.
 - **Expect lower numbers on new requests.** These are the intents we developed against, and only 13 of the 40 texts are

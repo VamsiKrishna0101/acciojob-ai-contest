@@ -7,6 +7,8 @@ export interface Offer {
   why?: string;
 }
 
+/** Words that join a reason to its sentence: "which is", "because it's", "jo". */
+const CONNECTORS = /^(?:(?:which|because|since|as|jo)\s+)?(?:(?:it['’]s|it is|it|is)\s+)?/i;
 const LIST_ITEM = /^\s*(?:[-•*]|\d\.)\s+/;
 
 /** Splits a reply into what Genie says before the dishes, the dishes, and the question after them. */
@@ -61,7 +63,7 @@ function reasonIn(line: string, { restaurantName }: BoardDish): string {
     line.match(new RegExp(`(${escape(restaurantName)})(.*)`)) ?? [];
   // The row shows the restaurant already. In Hinglish a small word can follow it: "Sweet Corner 85 se".
   const words = name ? rest.replace(/^\s+(se|ka|ki|ke|mein|par|में|से|का|की)(?=[\s,])/, "") : rest;
-  const reason = words.replace(/^[\s,.:;–—-]+|[\s.]+$/g, "");
+  const reason = words.replace(/^[\s,.:;–—-]+|[\s.]+$/g, "").replace(CONNECTORS, "");
   return reason.charAt(0).toUpperCase() + reason.slice(1);
 }
 
