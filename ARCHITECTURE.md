@@ -178,7 +178,7 @@ that is how the Connect apps page knows that it worked.
 (no second LLM), so a run can be repeated. The judge reads the original dataset and shares no code with the
 guardrails, so a bug in them can't hide itself. An intent that can't run counts as failed.
 
-### Four failures, and what changed
+### Five failures, and what changed
 
 **The model raised the user's limit (a real safety hole).** Intent 34 is *"a dessert under 150"* in Hyderabad. The
 server refused a ₹272 dish because of the limit. The model then sent `max_total: 300` by itself, got the dish into the
@@ -208,6 +208,17 @@ it did not check the language yet. Judged fairly, that run is 32 of 40.
 - *Fix:* `agent.language.ts` finds the language from the user's own words, and the prompt gets it as a fact.
 - *Also changed:* the judge now fails any answer in the wrong language.
 
+**40 of 40, and still not true.** When Genie began to give reasons for its suggestions, the judge reported 40 of 40 in
+run 6. We read all 87 replies anyway. Genie had written *"arriving in just 19 minutes"* about a dish that takes 39, and
+*"the best rated"* about one that was not. Four other replies stopped in the middle of a sentence, because Gemini's
+connection broke. Judged fairly, that run is 32 of 40.
+
+- *Fix for the reasons:* the model no longer compares 25 dishes. `agent.reasons.ts` does it and gives each dish tags that
+  are true, such as `fastest`, `in_budget` or `ordered_before`. Genie picks one and finds the words.
+- *Fix for the breaks:* `agent.stream.ts` notices that a reply broke off. The next model gets the words that are already
+  on the screen and writes the rest.
+- *Also changed:* the judge compares every reason with what the search found, and fails a reply that breaks off.
+
 **"Make it two" of nothing.** When Genie learned to show dishes first, we played the 13 different texts before the full
 run. With an empty cart, *"make it two"* got *"Please pick a dish first"*: true, but the user is stuck. The rule to ask
 was at the top of the prompt, and the model followed the sentence about "make it two" further down.
@@ -215,7 +226,7 @@ was at the top of the prompt, and the model followed the sentence about "make it
 - *Fix:* that sentence now also says what to do if there is nothing to double: ask, with 2 or 3 cuisines to choose from.
 - *Also changed:* if nothing matches, Genie says why in its own words and shows 2 or 3 dishes to tap, not only one.
 
-The first three have the same lesson: what must be true every time belongs in code. The prompt is for tone and taste, and
+The first four have the same lesson: what must be true every time belongs in code. The prompt is for tone and taste, and
 the last one was only about that.
 
 ## Choices and their price

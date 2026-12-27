@@ -27,7 +27,9 @@ const server = createServer(async (req, res) => {
   // Lets tests check that Genie moves on to the next model.
   if (model === "overloaded-model") return void res.writeHead(503).end('{"error":{"message":"busy"}}');
 
-  const lastUser = messages.findLastIndex((m) => m.role === "user");
+  // Lets tests check that the rest is written if a reply breaks off in the middle of a word.
+  const isRest = text(messages.at(-1).content).startsWith("(Your last message broke off");
+  const lastUser = messages.findLastIndex((m, index) => m.role === "user" && !(isRest && index === messages.length - 1));
   const userText = text(messages[lastUser].content);
   const isScript = /^[a-z_]+ \{/m.test(userText);
   const script = (!isScript && PLAIN.find(([pattern]) => pattern.test(userText))?.[1]) || userText;
@@ -49,10 +51,15 @@ const server = createServer(async (req, res) => {
       }
     : { content: answer(calls.at(-1)?.[1], messages) ?? `You said: ${userText}` };
 
+  const breaksOff = /always break off/.test(userText) || (/break off/.test(userText) && !isRest);
+  if (delta.content && isRest) delta.content = delta.content.slice(text(messages.at(-2).content).length);
+  if (delta.content && breaksOff) delta.content = delta.content.slice(0, -2);
+
   const chunk = (choice: object, extra: object = {}) =>
     `data: ${JSON.stringify({ id: "fake", object: "chat.completion.chunk", created: 0, model, choices: [{ index: 0, ...choice }], ...extra })}\n\n`;
   res.writeHead(200, { "Content-Type": "text/event-stream" });
   res.write(chunk({ delta: { role: "assistant", ...delta }, finish_reason: null }));
+  if (breaksOff) return void res.end();
   res.write(
     chunk(
       { delta: {}, finish_reason: call ? "tool_calls" : "stop" },

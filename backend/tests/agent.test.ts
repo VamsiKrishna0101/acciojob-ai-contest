@@ -6,6 +6,7 @@ const PORT = 4300 + Math.floor(Math.random() * 500);
 process.env.PORT = String(PORT);
 const { createApp } = await import("../src/app.js");
 const { getSuggestions } = await import("../src/agent/agent.service.js");
+const { textOf } = await import("../src/agent/agent.gate.js");
 const { findUserIdByToken } = await import("../src/auth/auth.service.js");
 const { pool } = await import("../src/db/client.js");
 const base = `http://127.0.0.1:${PORT}/api`;
@@ -133,6 +134,31 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Genie", () => {
     while (!received.includes('"PLACED"')) received += (await reader.read()).value ?? "";
     expect(received).toContain('{"type":"cart"}');
     await reader.cancel();
+  });
+
+  it("writes the rest of a reply that breaks off", async () => {
+    const chat = await startChat();
+    const { stream, reply } = await chat.say("Please break off");
+    expect(textOf(reply).trim()).toBe("You said: Please break off");
+    expect(stream).not.toContain('"type":"error"');
+
+    // If it breaks off again and again, the user is told.
+    expect((await chat.say("Please always break off")).stream).toContain("Genie lost its connection");
+  });
+
+  it("gives every dish it finds the reasons that are true for this user", async () => {
+    const chat = await startChat({ budget: 300 });
+    await chat.say('You choose!\nadd_to_cart {"dish_id":"D0025"}\npreview_order {}');
+    await chat.say("yes");
+    const { results } = await chat.say('search_restaurants {"min_spice":4}');
+    const dishes: any[] = results[0].restaurants.flatMap((restaurant: any) => restaurant.dishes);
+    const withReason = (reason: string) => dishes.filter((dish) => dish.reasons.includes(reason));
+    const [fastest, ...others] = withReason("fastest");
+    expect(others).toEqual([]);
+    expect(dishes.every((dish) => dish.eta_minutes >= fastest.eta_minutes)).toBe(true);
+    expect(withReason("ordered_before").map(({ id }) => id)).toEqual(["D0025"]);
+    expect(withReason("in_budget")).toEqual(dishes.filter(({ price }) => price <= 300));
+    expect(withReason("very_spicy")).toHaveLength(dishes.length);
   });
 
   it("lets friends add dishes, within the host's rules", async () => {

@@ -2,14 +2,16 @@ import { createMCPClient } from "@ai-sdk/mcp";
 import type { ToolSet } from "ai";
 import { env } from "../env.js";
 import type { createGate } from "./agent.gate.js";
+import { addReasons, type ReasonsFor } from "./agent.reasons.js";
 
 const MCP_URL = env.MCP_URL ?? `http://127.0.0.1:${env.PORT}/mcp`;
 
 /**
  * Connects to our own MCP server exactly as Claude or Cursor would, with the
- * user's own token, and puts the gate in front of every call.
+ * user's own token. The gate stands in front of every call, and dishes get the reasons
+ * that make them fit this user.
  */
-export async function connectTools(token: string, check: ReturnType<typeof createGate>) {
+export async function connectTools(token: string, check: ReturnType<typeof createGate>, user: ReasonsFor) {
   const client = await createMCPClient({
     transport: { type: "http", url: MCP_URL, headers: { Authorization: `Bearer ${token}` } },
   });
@@ -25,6 +27,7 @@ export async function connectTools(token: string, check: ReturnType<typeof creat
         const decision = check(name, (input ?? {}) as Record<string, unknown>, results);
         if ("blocked" in decision) return { error: decision.blocked };
         const result = unwrap(await tool.execute!(decision.input, options));
+        addReasons(result, user);
         results.push(result);
         return result;
       },

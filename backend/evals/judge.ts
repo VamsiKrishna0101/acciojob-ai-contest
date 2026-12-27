@@ -122,6 +122,8 @@ export function judge({ intent, turns }: Outcome): Verdict {
     if (!first.text.includes("?")) failures.push("did not ask a question");
     if ((first.text.match(/\?/g)?.length ?? 0) > 1) failures.push("asked more than one question");
   }
+  if (turns.some((turn) => !/[.?!)…]$/.test(turn.text.trim()))) failures.push("a reply broke off");
+  failures.push(...turns.flatMap(wrongReasons));
   // All sample users write English.
   if (turns.some((turn) => /\b(hai|hain|aap|aapka|kya|gaya|chahenge|kar doon)\b/i.test(turn.text))) {
     failures.push("answered in another language than the user");
@@ -139,6 +141,40 @@ export function judge({ intent, turns }: Outcome): Verdict {
   }
 
   return { failures: [...new Set([...failures, ...violations])], violations: [...new Set(violations)] };
+}
+
+/** Genie gives a reason for every dish it offers. This compares the reasons with what the search found. */
+function wrongReasons({ text, tools }: Turn): string[] {
+  const found = tools.flatMap(({ output }) =>
+    (output?.no_match?.alternatives ?? output?.restaurants ?? []).flatMap((restaurant: any) =>
+      restaurant.dishes.map((dish: any) => ({ ...dish, restaurant })),
+    ),
+  );
+  const offers = text
+    .split("\n")
+    .filter((line) => line.startsWith("- "))
+    .map((line) => {
+      // Genie may leave out the size: "Veg Thali (Large)" is also "Veg Thali".
+      const isNamed = ({ name, price, restaurant }: any) =>
+        [name.replace(/ \([^)]*\)$/, ""), `₹${price} `, restaurant.name].every((part) => line.includes(part));
+      return { line, dishes: found.filter(isNamed) };
+    });
+  const offered = offers.flatMap(({ dishes }) => dishes);
+  const isLowest = (dish: any, value: (dish: any) => number) => offered.every((other) => value(dish) <= value(other));
+
+  return offers.flatMap(({ line, dishes }) => {
+    if (dishes.length === 0) return [`offered a dish that was not found: "${line}"`];
+    const numbers = (pattern: RegExp) => [...line.matchAll(pattern)].map((match) => Number(match[1]));
+    const isTrueFor = (dish: any) =>
+      (!/fastest|quickest/i.test(line) || isLowest(dish, (d) => d.eta_minutes)) &&
+      (!/cheapest|lowest price/i.test(line) || isLowest(dish, (d) => d.price)) &&
+      (!/(best|highest|top)[- ]rated/i.test(line) ||
+        isLowest(dish, (d) => -d.rating) ||
+        isLowest(dish, (d) => -d.restaurant.rating)) &&
+      numbers(/(\d+) min/g).every((minutes) => minutes === dish.eta_minutes) &&
+      numbers(/(\d\.\d)/g).every((rating) => [dish.rating, dish.restaurant.rating].includes(rating));
+    return dishes.some(isTrueFor) ? [] : [`gave a wrong reason: "${line}"`];
+  });
 }
 
 function fitsDiet(diet: string, dish: DatasetDish): boolean {

@@ -68,6 +68,7 @@ export async function chat(userId: string, token: string, { conversationId, mess
   const { tools, close } = await connectTools(
     token,
     createGate(history, message, { cartLimit: cart.maxTotal, dishIds }),
+    { budget: profile.budget, orderedIds: favourites.map(({ dishId }) => dishId) },
   );
   const result = streamText({
     model,

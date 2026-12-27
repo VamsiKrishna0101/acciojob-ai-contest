@@ -1,6 +1,7 @@
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { env } from "../env.js";
 import { AppError } from "../middleware/errors.js";
+import { finishBrokenReply, forTheRest, type Model, type ModelOptions } from "./agent.stream.js";
 
 const ANSWER_MUST_START_WITHIN_MS = 15_000;
 /** After a failure, such as a rate limit, a model is tried last for this long. */
@@ -21,15 +22,13 @@ export function createModel() {
   return withFallback(env.LLM_MODELS.map((name) => provider.chatModel(name)));
 }
 
-type Model = ReturnType<ReturnType<typeof createOpenAICompatible>["chatModel"]>;
-
 function withFallback(models: Model[]) {
   const [first] = models;
   if (!first) throw new Error("LLM_MODELS is empty.");
 
   async function tryEach<T>(
-    options: Parameters<Model["doStream"]>[0],
-    call: (model: Model, options: Parameters<Model["doStream"]>[0]) => PromiseLike<T>,
+    options: ModelOptions,
+    call: (model: Model, options: ModelOptions) => PromiseLike<T>,
   ): Promise<T> {
     let lastError: unknown;
     const isResting = (model: Model) => Number((restingUntil.get(model.modelId) ?? 0) > Date.now());
@@ -56,14 +55,29 @@ function withFallback(models: Model[]) {
     throw lastError;
   }
 
+  async function doStream(options: ModelOptions) {
+    let current = first!;
+    const start = (options: ModelOptions) =>
+      tryEach(options, (model, o) => {
+        current = model;
+        return model.doStream(o);
+      });
+    const result = await start(options);
+    const stream = finishBrokenReply(result.stream, async (written) => {
+      options.abortSignal?.throwIfAborted();
+      console.warn(`Model ${current.modelId} broke off in the middle of a reply.`);
+      restingUntil.set(current.modelId, Date.now() + REST_MS);
+      return (await start(forTheRest(options, written))).stream;
+    });
+    return { ...result, stream };
+  }
+
   return {
     specificationVersion: first.specificationVersion,
     provider: first.provider,
     modelId: first.modelId,
     supportedUrls: first.supportedUrls,
-    doGenerate: (options: Parameters<Model["doGenerate"]>[0]) =>
-      tryEach(options, (model, o) => model.doGenerate(o)),
-    doStream: (options: Parameters<Model["doStream"]>[0]) =>
-      tryEach(options, (model, o) => model.doStream(o)),
+    doGenerate: (options: ModelOptions) => tryEach(options, (model, o) => model.doGenerate(o)),
+    doStream,
   };
 }
